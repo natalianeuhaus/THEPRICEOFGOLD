@@ -1357,6 +1357,7 @@ let miningStudiesOpen=false;
 function makePoliticalContextTimeline(){
  const section=document.createElement("section");section.className="political-context";section.setAttribute("aria-label","Presidential timeline and political instability");
  const title=document.createElement("h2");title.textContent="POLITICAL INSTABILITY & ANTI-TRAFFICKING ENFORCEMENT";
+ const bridge=document.createElement("p");bridge.className="political-context-intro";bridge.textContent="To understand how this system emerged, we must also examine the broader political conditions under which it developed. Frequent changes in government, institutional turnover and the pandemic disrupted the continuity of enforcement.";
  const intro=document.createElement("p");intro.className="political-context-intro";intro.textContent="Twelve presidents held office in Peru from Alberto Fujimori's administration through the end of 2025. The investigation focuses on 2019–2025; earlier presidents provide national historical context, not evidence about individual decisions in Madre de Dios.";
  const stat=document.createElement("div");stat.className="political-context-stat";
  const number=document.createElement("strong");number.textContent="12";
@@ -1404,7 +1405,7 @@ function makePoliticalContextTimeline(){
  const reports=document.createElement("div");reports.className="political-context-reports";
  findings.forEach(([year,summary,url,label])=>{const row=document.createElement("div");row.className="political-context-report";const y=document.createElement("div");y.className="political-report-year";y.textContent=year;const text=document.createElement("div");const p=document.createElement("p");p.textContent=summary;const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.textContent=label+" ↗";text.append(p,a);row.append(y,text);reports.append(row)});
  const note=document.createElement("p");note.className="political-context-caveat";note.textContent="These are national findings, not evidence that a change of president caused a particular trafficking case, inspection failure, or court outcome in Madre de Dios. They show additional strain on institutions already responsible for enforcement.";
- section.append(title,intro,stat,timeline,chronology);
+ section.append(title,bridge,intro,stat,timeline,chronology);
  reportsSection.append(heading,reports,note);
  const group=document.createDocumentFragment();group.append(section,reportsSection);return group;
 }
@@ -1498,9 +1499,8 @@ function render(resetView=true){
   const section=document.createElement("section");section.className="chapter-conclusion";
   const heading=document.createElement("h2");heading.textContent="CONCLUSION · THE CYCLE";
   section.append(heading);
-  if(current===6){section.style.cssText="border-top:0;margin-top:0;padding-top:0";}
-  c.conclusion.split(/\n\n+/).forEach(text=>{const p=document.createElement("p");p.textContent=text;if(section.querySelector("p"))p.style.marginTop="12px";section.append(p)});paragraphs.push(section);
   if(current===6)paragraphs.push(makePoliticalContextTimeline());
+  c.conclusion.split(/\n\n+/).forEach(text=>{const p=document.createElement("p");p.textContent=text;if(section.querySelector("p"))p.style.marginTop="12px";section.append(p)});paragraphs.push(section);
  }else if(current===6){paragraphs.splice(1,0,makePoliticalContextTimeline());}
  const guideJump=document.createElement("a");guideJump.href="#source-guide";guideJump.className="guide-jump";guideJump.textContent="WHO ARE THESE SOURCES AND INSTITUTIONS? · OPEN GUIDE ↓";
  paragraphs.push(guideJump);
