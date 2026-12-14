@@ -72,7 +72,7 @@
 @media(prefers-reduced-motion:reduce){.map-wrap.chapter-intro path.reveal-highway{animation:none!important}}
 /* During the introductory flyover, hide only scalable dots. Keep the separately paneled Madre de Dios boundary and Interoceanic Highway visible. */
 .map-wrap.chapter-intro.intro-flying .leaflet-overlay-pane svg{visibility:hidden!important}
-.mining-study-details{margin:22px 0 28px;border-top:1px solid #4a4a4a;border-bottom:1px solid #4a4a4a;padding:11px 0 12px}
+.mining-study-details{overflow-anchor:none;margin:22px 0 28px;border-top:1px solid #4a4a4a;border-bottom:1px solid #4a4a4a;padding:11px 0 12px}
 .mining-study-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;color:#ddd;font:11px/1.6 monospace;letter-spacing:.06em;padding:5px 0}
 .mining-study-details>summary::-webkit-details-marker{display:none}
 .mining-study-details>summary::after{content:"+";font:16px/1 monospace;flex:none;color:#bbb}
@@ -1457,6 +1457,19 @@ function render(resetView=true){
    const studies=paragraphs.splice(studyStart,2);
    const details=document.createElement("details");details.className="mining-study-details";details.open=miningStudiesOpen;details.addEventListener("toggle",()=>{miningStudiesOpen=details.open});
    const summary=document.createElement("summary");summary.textContent="MORE ON THE MINING FOOTPRINT · MAAP & CINCIA";
+   // Toggle without the browser's native focus/scroll jump; preserve the heading's screen position.
+   summary.addEventListener("click",event=>{
+    event.preventDefault();
+    const article=summary.closest("article");
+    const scroller=article&&article.scrollHeight>article.clientHeight+1&&getComputedStyle(article).overflowY!=="visible"?article:document.scrollingElement;
+    const top=summary.getBoundingClientRect().top;
+    const previousBehavior=scroller.style.scrollBehavior,previousAnchor=scroller.style.overflowAnchor;
+    scroller.style.scrollBehavior="auto";scroller.style.overflowAnchor="none";
+    details.open=!details.open;miningStudiesOpen=details.open;
+    const restore=()=>{if(summary.isConnected)scroller.scrollTop+=summary.getBoundingClientRect().top-top};
+    restore();
+    requestAnimationFrame(()=>{restore();scroller.style.scrollBehavior=previousBehavior;scroller.style.overflowAnchor=previousAnchor});
+   });
    const content=document.createElement("div");content.className="mining-study-details-content";
    content.append(...studies);details.append(summary,content);
    paragraphs.splice(studyStart,0,details);
