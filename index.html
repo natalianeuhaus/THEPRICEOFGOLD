@@ -167,6 +167,19 @@ const chapters=[
 // The previous eighth chapter was an optional animated recap and is no longer part of the investigation.
 chapters.pop();
 const visibleChapterIds=[0,1,2,3,4,6];
+// Public URLs use visible chapter numbers 1–6, independent of internal indices.
+function chapterIndexFromURL(){
+ const raw=new URLSearchParams(window.location.search).get("chapter");
+ if(raw===null||!/^\d+$/.test(raw))return null;
+ const index=Number(raw)-1;
+ return index>=0&&index<visibleChapterIds.length?index:null;
+}
+function syncChapterURL(mode="replace",clearHash=false){
+ const url=new URL(window.location.href);
+ url.searchParams.set("chapter",String(visibleChapterIds.indexOf(current)+1));
+ if(clearHash)url.hash="";
+ if(url.href!==window.location.href)history[mode==="push"?"pushState":"replaceState"](null,"",url);
+}
 const map=L.map("map",{zoomControl:false,scrollWheelZoom:false,maxZoom:17,zoomAnimation:false}).setView([-13.0,-70.0],6);L.control.zoom({position:"bottomright"}).addTo(map);L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,attribution:"Imagery © Esri"}).addTo(map);
 const historicalPane=map.createPane("historicalMarkers");historicalPane.style.zIndex="625";historicalPane.style.pointerEvents="none";
 const layer=L.layerGroup().addTo(map);let regionalMiningData=null;const localBounds=L.latLngBounds([[-13.22,-70.63],[-12.10,-69.07]]);const regionSites=[{name:"Cusco · Andean connection",p:[-13.5319,-71.9675]},{name:"Abancay · Apurímac",p:[-13.6339,-72.8814]},{name:"Puerto Maldonado · regional capital",p:[-12.5933,-69.1891]},{name:"Mazuko · highway junction",p:[-13.096,-70.367]},{name:"La Pampa · Interoceanic Highway sector",p:[-12.8965,-69.996]},{name:"Pariamanu · documented mining pressure",p:[-12.30,-69.88]}];const introTowns={
@@ -218,7 +231,8 @@ function introParagraph(text){
 }
 let footprints=null;fetch("./la_pampa_mining_preview.geojson").then(r=>r.ok?r.json():null).then(j=>{footprints=j;render(false)}).catch(()=>{});function savedNumber(key,max){try{const n=Number(localStorage.getItem(key));return Number.isInteger(n)&&n>=0&&n<=max?n:0}catch{return 0}}
 function rememberReadingPosition(){try{localStorage.setItem("price-of-impunity-chapter",String(current));localStorage.setItem("price-of-impunity-trafficking-step",String(traffickingStep))}catch{}}
-let current=savedNumber("price-of-impunity-chapter",6),activeEvidence=null,traffickingStep=savedNumber("price-of-impunity-trafficking-step",2);if(!visibleChapterIds.includes(current))current=3;
+let current=savedNumber("price-of-impunity-chapter",6),activeEvidence=null,traffickingStep=savedNumber("price-of-impunity-trafficking-step",2);if(!visibleChapterIds.includes(current))current=0;
+const initialChapterIndex=chapterIndexFromURL();if(initialChapterIndex!==null)current=visibleChapterIds[initialChapterIndex];syncChapterURL("replace");
 const evidenceLayers=new Map();const traffickingStageLayer=L.layerGroup().addTo(map);
 const courtMapLayer=L.layerGroup().addTo(map);let selectedCourt="madre";
 const prosecutorStatisticsSource="https://www.sbs.gob.pe/Portals/5/jer/TIPOG_REG/files/Catalogo%20de%20tipolog%C3%ADas%20de%20trata%20de%20personas.pdf";
@@ -1481,7 +1495,7 @@ fetch("./data/madre_de_dios_mining_scar_outlines.geojson",{cache:"no-cache"})
 const frontierTimelineScript=document.createElement("script");
 frontierTimelineScript.src="./assets/frontier-timeline.js?v=20261124i";
 document.body.append(frontierTimelineScript);
-function go(i){stopConnectionAnimation();current=visibleChapterIds[Math.max(0,Math.min(visibleChapterIds.length-1,i))];activeEvidence=null;openEvidenceGroups.clear();openEvidenceGroups.add({0:"geography",1:"mining",2:"trafficking",3:"institutions",4:"connections",6:"connections"}[current]);if(current===7)connectionStage=0;rememberReadingPosition();setLegendOpen(false);render();document.querySelector("article").scrollTop=0;if(window.matchMedia("(max-width:800px)").matches)document.getElementById("chapters").scrollIntoView({block:"start",behavior:"smooth"});if(current===7)startConnectionAnimation()};document.getElementById("prev").onclick=()=>go(visibleChapterIds.indexOf(current)-1);document.getElementById("next").onclick=()=>go(visibleChapterIds.indexOf(current)+1);openEvidenceGroups.clear();openEvidenceGroups.add({0:"geography",1:"mining",2:"trafficking",3:"institutions",4:"connections",6:"connections"}[current]);render();
+function go(i,historyMode="push"){stopConnectionAnimation();current=visibleChapterIds[Math.max(0,Math.min(visibleChapterIds.length-1,i))];syncChapterURL(historyMode,historyMode==="push");activeEvidence=null;openEvidenceGroups.clear();openEvidenceGroups.add({0:"geography",1:"mining",2:"trafficking",3:"institutions",4:"connections",6:"connections"}[current]);if(current===7)connectionStage=0;rememberReadingPosition();setLegendOpen(false);render();document.querySelector("article").scrollTop=0;if(window.matchMedia("(max-width:800px)").matches)document.getElementById("chapters").scrollIntoView({block:"start",behavior:"smooth"});if(current===7)startConnectionAnimation()};document.getElementById("prev").onclick=()=>go(visibleChapterIds.indexOf(current)-1);document.getElementById("next").onclick=()=>go(visibleChapterIds.indexOf(current)+1);window.addEventListener("popstate",()=>{const index=chapterIndexFromURL();if(index!==null&&visibleChapterIds[index]!==current)go(index,"replace")});openEvidenceGroups.clear();openEvidenceGroups.add({0:"geography",1:"mining",2:"trafficking",3:"institutions",4:"connections",6:"connections"}[current]);render();
 
 // Map-edge toggle; keep the existing map and its active state.
 const textPanelToggle=document.getElementById("text-panel-toggle");
