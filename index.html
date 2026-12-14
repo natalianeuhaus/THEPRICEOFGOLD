@@ -716,7 +716,17 @@ function createLegend(){
   {key:"convergence",label:"White dashed rings · documented locality overlaps",symbol:"convergence"},
   {key:"context",label:"Grey dots / lines · geographic context",symbol:"context"}
  ];
- opts.filter(o=>(current===7||current>=(chapterLayerThreshold[o.key]??0))&&!(current===2&&o.key==="origins"&&!chapter3RecruitmentVisible)).forEach(o=>{
+ const visibleOpts=opts.filter(o=>(current===7||current>=(chapterLayerThreshold[o.key]??0))&&!(current===2&&o.key==="origins"&&!chapter3RecruitmentVisible));
+ const analyticalGroups=[
+  {title:"01 · GOLD MINING CORRIDORS",keys:["mining","highway","judicial","context"]},
+  {title:"02 · STATE PRESENCE & VICTIM PROTECTION",keys:["institutions"]},
+  {title:"03 · GEOTAGGED CASES & EVIDENCE",keys:["trafficking","origins","historical","convergence"]}
+ ];
+ analyticalGroups.forEach(group=>{
+ const options=group.keys.map(key=>visibleOpts.find(o=>o.key===key)).filter(Boolean);
+ if(!options.length)return;
+ const heading=document.createElement("div");heading.className="legend-group-title";heading.style.marginTop="12px";heading.textContent=group.title;ctrl.append(heading);
+ options.forEach(o=>{
   const el=document.createElement("label");el.className="legend-check";
   const check=document.createElement("input");check.type="checkbox";check.checked=o.key==="historical"&&current===2?filters.historical&&!chapter3HistoricalHidden:filters[o.key];check.setAttribute("aria-label","Toggle "+o.label);
   check.onchange=()=>{if(o.key==="historical"&&current===2)chapter3HistoricalHidden=!check.checked;filters[o.key]=check.checked;if(activeEvidence){const e=evidence.find(x=>x.id===activeEvidence);if(e&&!legendVisible(e))activeEvidence=null}render(false)};
@@ -724,6 +734,7 @@ function createLegend(){
   if(o.key==="highway"){swatch.style.border="0";swatch.style.borderTop="3px solid #f7e7be";swatch.style.borderRadius="0";swatch.style.height="0"}
   const txt=document.createElement("span");txt.textContent=o.label;
   el.append(check,swatch,txt);ctrl.append(el);
+ });
  });
  const holder=document.getElementById("legend-locations");holder.replaceChildren();
  if(judicialBoundaryData&&shownLayer("judicial")){
@@ -781,7 +792,7 @@ const evidenceCategories=[
  {id:"geography",label:"01 · FROM THE HIGH ANDES TO THE AMAZON",test:e=>e.evidenceKind==="geography"},
  {id:"mining",label:"02 · THE MINING FRONTIER",test:e=>e.id.startsWith("regional-")||["pampa-mining","pariamanu"].includes(e.id)||e.caseLayer==="mining"},
  {id:"trafficking",label:"03 · SEX TRAFFICKING ON THE MINING FRONTIER",test:e=>e.evidenceKind==="origin"||e.id==="puerto-la-pampa"||e.id.startsWith("historical-")||e.caseLayer==="trafficking"},
- {id:"institutions",label:"04 · SEX TRAFFICKING: THE JUSTICE RESPONSE",test:e=>e.caseLayer==="corruption"},
+ {id:"institutions",label:"04 · SEX TRAFFICKING: THE JUSTICE RESPONSE",test:e=>e.caseLayer==="corruption"||e.caseLayer==="institutions"},
  {id:"connections",label:"05 · WHERE THE SYSTEMS MEET",test:e=>Boolean(e.convergence)}
 ];
 // One source was sometimes indexed twice (as a standalone point and as a case file).
@@ -803,11 +814,13 @@ function drawEvidenceList(){
   const subsections=group.id==="trafficking"?[
    {heading:"RECRUITMENT REGIONS & DOCUMENTED CONNECTIONS",note:"Regional recruitment figures cover trafficking for different purposes, not sex trafficking alone; map locations are approximate.",test:e=>e.evidenceKind==="origin"||e.id==="puerto-la-pampa"},
    {heading:"HISTORICAL TRAFFICKING COUNTS · 2015–2017",note:"Context only: presumed victims of trafficking for different purposes. Not current sex-trafficking totals or survivor addresses.",test:e=>e.id.startsWith("historical-")},
-   {heading:"CONVICTIONS · REPORTED COURT OUTCOMES",note:"Separate court cases; a reported conviction is not an estimate of all victims.",test:e=>["case-t3","case-t4","case-t5"].includes(e.id)},
-   {heading:"EXPLOITATION CASES · RESCUES & INVESTIGATIONS",note:"Rescues, allegations and pretrial detention are not convictions.",test:e=>e.caseLayer==="trafficking"&&!["case-t3","case-t4","case-t5"].includes(e.id)}
+   {heading:"CONVICTIONS · REPORTED COURT OUTCOMES",note:"Separate court cases; a reported conviction is not an estimate of all victims.",test:e=>["case-t3","case-t4","case-t5","case-delta2022"].includes(e.id)},
+   {heading:"EXPLOITATION CASES · RESCUES & INVESTIGATIONS",note:"Rescues, allegations and pretrial detention are not convictions.",test:e=>e.caseLayer==="trafficking"&&!["case-t3","case-t4","case-t5","case-delta2022"].includes(e.id)}
   ]:group.id==="institutions"?[
-   {heading:"ANTI-TRAFFICKING ENFORCEMENT",note:"Police misconduct allegations connected directly to a trafficking investigation.",test:e=>e.id==="case-c1"},
-   {heading:"OTHER OFFICIAL CONDUCT · SEPARATE CASES",note:"These proceedings concern timber-related discipline or alleged falsification, not sex-trafficking convictions.",test:e=>e.id!=="case-c1"}
+   {heading:"VICTIM PROTECTION SERVICES",note:"City-level references only; no confidential locations.",test:e=>e.caseLayer==="institutions"},
+   {heading:"ANTI-TRAFFICKING ENFORCEMENT",note:"Police misconduct allegations connected directly to trafficking investigations.",test:e=>["case-c1","case-morillo2019"].includes(e.id)},
+   {heading:"MINING REGULATION",note:"Reported bribery proceedings and appeals; distinguish allegations from judgments.",test:e=>e.id==="case-dremh2019"},
+   {heading:"OTHER OFFICIAL CONDUCT · SEPARATE CASES",note:"These proceedings concern timber-related discipline or alleged falsification, not sex-trafficking convictions.",test:e=>["case-c2","case-c3"].includes(e.id)}
   ]:[{heading:null,note:null,test:()=>true}];
   subsections.forEach(section=>{
     const records=group.items.filter(section.test);if(!records.length)return;
