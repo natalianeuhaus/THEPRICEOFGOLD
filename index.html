@@ -1475,13 +1475,14 @@ function render(resetView=true){
    paragraphs.splice(studyStart,0,details);
   }
  }
- if(current===6){paragraphs.splice(1,0,makePoliticalContextTimeline());}
  if(c.drivers)paragraphs.push(makeDrivers(c.drivers));
  if(c.conclusion){
   const section=document.createElement("section");section.className="chapter-conclusion";
   const heading=document.createElement("h2");heading.textContent="CONCLUSION · THE CYCLE";
-  section.append(heading);c.conclusion.split(/\n\n+/).forEach(text=>{const p=document.createElement("p");p.textContent=text;if(section.querySelector("p"))p.style.marginTop="12px";section.append(p)});paragraphs.push(section);
- }
+  section.append(heading);
+  if(current===6){const context=makePoliticalContextTimeline();section.append(...paragraphs.splice(0));paragraphs.push(context);}
+  c.conclusion.split(/\n\n+/).forEach(text=>{const p=document.createElement("p");p.textContent=text;if(section.querySelector("p"))p.style.marginTop="12px";section.append(p)});paragraphs.push(section);
+ }else if(current===6){paragraphs.splice(1,0,makePoliticalContextTimeline());}
  const guideJump=document.createElement("a");guideJump.href="#source-guide";guideJump.className="guide-jump";guideJump.textContent="WHO ARE THESE SOURCES AND INSTITUTIONS? · OPEN GUIDE ↓";
  paragraphs.push(guideJump);
  body.replaceChildren(...paragraphs);drawTraffickingStages();drawMiningStatistics();drawCourtStatistics();drawCuscoComparison();drawConnectionOverview();drawConnectionControls();
