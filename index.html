@@ -1432,7 +1432,7 @@ function scheduleIntroFlyover(){
   introFlyTimer=null;
   if(current!==0)return;
   // Start with the four highway towns in view, then fly toward the mining frontier.
-  map.flyTo([-12.87,-70.02],9,{duration:3.6,easeLinearity:.18});
+  map.flyTo([-12.87,-70.02],portraitMobile.matches?8.5:9,{duration:3.6,easeLinearity:.18});
  },1300);
 }
 let conclusionZoomTimer=null,conclusionZoomFlying=false,conclusionZoomActive=false,conclusionPanIndex=0,conclusionPanMoving=false,conclusionSceneIndex=0,conclusionTransferScene=null;
