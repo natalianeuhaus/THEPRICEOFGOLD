@@ -1365,15 +1365,31 @@ function scheduleIntroFlyover(){
   map.flyTo([-12.87,-70.02],9,{duration:3.6,easeLinearity:.18});
  },1300);
 }
-let conclusionZoomTimer=null,conclusionZoomFlying=false,conclusionZoomActive=false,conclusionGlideStarted=false;
+let conclusionZoomTimer=null,conclusionZoomFlying=false,conclusionZoomActive=false,conclusionFlightLeg=0;
 const conclusionMapWrap=document.querySelector(".map-wrap");
+// Wide approach, followed by closer aerial passes over model-detected mining disturbance in La Pampa.
+const conclusionFlightPath=[
+ {center:[-12.910,-70.015],zoom:12,duration:17},
+ {center:[-12.875,-70.025],zoom:13,duration:13},
+ {center:[-12.870,-69.997],zoom:14,duration:13},
+ {center:[-12.883,-69.990],zoom:15,duration:14},
+ {center:[-12.890,-69.986],zoom:15,duration:9}
+];
 function cancelConclusionZoom(stop=true){
  if(conclusionZoomTimer!==null){clearTimeout(conclusionZoomTimer);conclusionZoomTimer=null}
  const flying=conclusionZoomFlying;
- conclusionZoomFlying=false;conclusionZoomActive=false;conclusionGlideStarted=false;
+ conclusionZoomFlying=false;conclusionZoomActive=false;conclusionFlightLeg=0;
  conclusionMapWrap.classList.remove("chapter-six-zoom","chapter-six-clean");
  conclusionMapWrap.style.removeProperty("--chapter6-evidence-opacity");
  if(stop&&flying)map.stop();
+}
+function flyConclusionLeg(){
+ conclusionZoomTimer=null;
+ if(current!==6||!conclusionZoomActive||!conclusionZoomFlying)return;
+ const leg=conclusionFlightPath[conclusionFlightLeg];
+ if(!leg){conclusionZoomFlying=false;return}
+ if(Math.abs(map.getZoom()-leg.zoom)<.01)map.panTo(leg.center,{animate:true,duration:leg.duration,easeLinearity:.8});
+ else map.flyTo(leg.center,leg.zoom,{duration:leg.duration});
 }
 function scheduleConclusionZoom(){
  cancelConclusionZoom();
@@ -1385,28 +1401,25 @@ function scheduleConclusionZoom(){
   conclusionMapWrap.classList.add("chapter-six-zoom");
   conclusionMapWrap.style.setProperty("--chapter6-evidence-opacity","0");
   map.closePopup();
-  // Let all evidence dissolve before beginning the camera movement.
+  // Complete the overlay dissolve before moving the aerial camera.
   conclusionZoomTimer=setTimeout(()=>{
    conclusionZoomTimer=null;
    if(current!==6||!conclusionZoomActive)return;
    conclusionMapWrap.classList.add("chapter-six-clean");
-   conclusionZoomFlying=true;
-   // Center the close-up inside the existing model-detected disturbance near the La Pampa highway reference.
-   const zoom=15;
-   const target=[-12.895,-69.991];
-   map.flyTo(target,zoom,{duration:26,easeLinearity:.15});
+   conclusionZoomFlying=true;conclusionFlightLeg=0;
+   flyConclusionLeg();
   },1700);
  },650);
 }
 map.on("moveend",()=>{
  if(!conclusionZoomActive)return;
  if(conclusionZoomFlying){
-  if(map.getZoom()<14.9)return;
-  if(!conclusionGlideStarted){
-   conclusionGlideStarted=true;
-   // At the close-up scale, glide gently north over the documented mining landscape.
-   map.panTo([-12.89,-69.991],{animate:true,duration:8,easeLinearity:.55});
-  }else conclusionZoomFlying=false;
+  const leg=conclusionFlightPath[conclusionFlightLeg];
+  if(!leg||Math.abs(map.getZoom()-leg.zoom)>.1||map.distance(map.getCenter(),L.latLng(leg.center))>60)return;
+  conclusionFlightLeg++;
+  if(conclusionFlightLeg>=conclusionFlightPath.length){conclusionZoomFlying=false;return}
+  // Advance on the next frame so Leaflet can finish the previous flight cleanly.
+  conclusionZoomTimer=setTimeout(flyConclusionLeg,0);
   return;
  }
  if(conclusionZoomTimer===null&&map.getZoom()<12)cancelConclusionZoom(false);
