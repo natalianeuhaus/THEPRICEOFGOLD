@@ -1365,31 +1365,45 @@ function scheduleIntroFlyover(){
   map.flyTo([-12.87,-70.02],9,{duration:3.6,easeLinearity:.18});
  },1300);
 }
-let conclusionZoomTimer=null,conclusionZoomFlying=false,conclusionZoomActive=false,conclusionFlightLeg=0;
+let conclusionZoomTimer=null,conclusionZoomFrame=null,conclusionZoomFlying=false,conclusionZoomActive=false,conclusionContinuousFlight=false;
 const conclusionMapWrap=document.querySelector(".map-wrap");
-// Wide approach, followed by closer aerial passes over model-detected mining disturbance in La Pampa.
-const conclusionFlightPath=[
- {center:[-12.910,-70.015],zoom:12,duration:17},
- {center:[-12.875,-70.025],zoom:13,duration:13},
- {center:[-12.870,-69.997],zoom:14,duration:13},
- {center:[-12.883,-69.990],zoom:15,duration:14},
- {center:[-12.890,-69.986],zoom:15,duration:9}
-];
 function cancelConclusionZoom(stop=true){
  if(conclusionZoomTimer!==null){clearTimeout(conclusionZoomTimer);conclusionZoomTimer=null}
- const flying=conclusionZoomFlying;
- conclusionZoomFlying=false;conclusionZoomActive=false;conclusionFlightLeg=0;
+ if(conclusionZoomFrame!==null){cancelAnimationFrame(conclusionZoomFrame);conclusionZoomFrame=null}
+ const flying=conclusionZoomFlying,continuous=conclusionContinuousFlight;
+ conclusionZoomFlying=false;conclusionZoomActive=false;conclusionContinuousFlight=false;
  conclusionMapWrap.classList.remove("chapter-six-zoom","chapter-six-clean");
  conclusionMapWrap.style.removeProperty("--chapter6-evidence-opacity");
- if(stop&&flying)map.stop();
+ if(stop&&flying){if(continuous)map._moveEnd(true);else map.stop()}
 }
-function flyConclusionLeg(){
- conclusionZoomTimer=null;
- if(current!==6||!conclusionZoomActive||!conclusionZoomFlying)return;
- const leg=conclusionFlightPath[conclusionFlightLeg];
- if(!leg){conclusionZoomFlying=false;return}
- if(Math.abs(map.getZoom()-leg.zoom)<.01)map.panTo(leg.center,{animate:true,duration:leg.duration,easeLinearity:.8});
- else map.flyTo(leg.center,leg.zoom,{duration:leg.duration});
+function flyConclusionSmoothly(){
+ const duration=58000,endZoom=15,end=L.latLng(-12.890,-69.986);
+ // Fall back to Leaflet's native flyTo if the installed version lacks continuous motion hooks.
+ if(typeof map._move!=="function"||typeof map._moveStart!=="function"||typeof map._moveEnd!=="function"){
+  map.flyTo(end,endZoom,{duration:58});return;
+ }
+ const startZoom=map.getZoom();
+ const p0=map.project(map.getCenter(),0),p1=map.project([-12.925,-70.055],0),p2=map.project([-12.864,-69.990],0),p3=map.project(end,0);
+ conclusionContinuousFlight=true;
+ map._moveStart(true,false);
+ const began=performance.now();
+ function animate(now){
+  if(current!==6||!conclusionZoomActive||!conclusionZoomFlying)return;
+  const t=Math.min(1,(now-began)/duration);
+  // One eased curve, continuous position and zoom: no stopping at integer zoom levels.
+  const u=t*t*(3-2*t),v=1-u;
+  const center=map.unproject(L.point(
+   v*v*v*p0.x+3*v*v*u*p1.x+3*v*u*u*p2.x+u*u*u*p3.x,
+   v*v*v*p0.y+3*v*v*u*p1.y+3*v*u*u*p2.y+u*u*u*p3.y
+  ),0);
+  const zoom=startZoom+(endZoom-startZoom)*u;
+  if(t<1){map._move(center,zoom,{flyTo:true});conclusionZoomFrame=requestAnimationFrame(animate)}
+  else{
+   conclusionZoomFrame=null;conclusionZoomFlying=false;conclusionContinuousFlight=false;
+   map._move(end,endZoom)._moveEnd(true);
+  }
+ }
+ conclusionZoomFrame=requestAnimationFrame(animate);
 }
 function scheduleConclusionZoom(){
  cancelConclusionZoom();
@@ -1401,28 +1415,19 @@ function scheduleConclusionZoom(){
   conclusionMapWrap.classList.add("chapter-six-zoom");
   conclusionMapWrap.style.setProperty("--chapter6-evidence-opacity","0");
   map.closePopup();
-  // Complete the overlay dissolve before moving the aerial camera.
   conclusionZoomTimer=setTimeout(()=>{
    conclusionZoomTimer=null;
    if(current!==6||!conclusionZoomActive)return;
    conclusionMapWrap.classList.add("chapter-six-clean");
-   conclusionZoomFlying=true;conclusionFlightLeg=0;
-   flyConclusionLeg();
+   conclusionZoomFlying=true;
+   flyConclusionSmoothly();
   },1700);
  },650);
 }
 map.on("moveend",()=>{
  if(!conclusionZoomActive)return;
- if(conclusionZoomFlying){
-  const leg=conclusionFlightPath[conclusionFlightLeg];
-  if(!leg||Math.abs(map.getZoom()-leg.zoom)>.1||map.distance(map.getCenter(),L.latLng(leg.center))>60)return;
-  conclusionFlightLeg++;
-  if(conclusionFlightLeg>=conclusionFlightPath.length){conclusionZoomFlying=false;return}
-  // Advance on the next frame so Leaflet can finish the previous flight cleanly.
-  conclusionZoomTimer=setTimeout(flyConclusionLeg,0);
-  return;
- }
- if(conclusionZoomTimer===null&&map.getZoom()<12)cancelConclusionZoom(false);
+ if(conclusionZoomFlying&&!conclusionContinuousFlight&&map.getZoom()>=14.9)conclusionZoomFlying=false;
+ if(!conclusionZoomFlying&&conclusionZoomTimer===null&&map.getZoom()<12)cancelConclusionZoom(false);
 });
 map.getContainer().addEventListener("pointerdown",()=>{
  if(conclusionZoomTimer!==null||conclusionZoomFlying)cancelConclusionZoom();
