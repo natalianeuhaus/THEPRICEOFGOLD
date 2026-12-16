@@ -1397,14 +1397,18 @@ const conclusionFollowingScenes=[
  {center:[-12.7972,-70.5263],zoom:14,transferZoom:11,transferDuration:23,pan:[[-12.7852,-70.5263],[-12.7792,-70.5263]]}
 ];
 let conclusionActivePanPath=conclusionPanPath;
-function cancelConclusionZoom(stop=true){
+function cancelConclusionZoom(stop=true,keepView=false){
  if(conclusionZoomTimer!==null){clearTimeout(conclusionZoomTimer);conclusionZoomTimer=null}
  const flying=conclusionPanMoving||!!conclusionTransferScene;
  conclusionZoomFlying=false;conclusionZoomActive=false;conclusionPanMoving=false;conclusionPanIndex=0;conclusionSceneIndex=0;conclusionTransferScene=null;conclusionActivePanPath=conclusionPanPath;
  conclusionShutter.classList.remove("covered");
  conclusionShutter.replaceChildren();
- conclusionMapWrap.classList.remove("chapter-six-zoom","chapter-six-clean");
- conclusionMapWrap.style.removeProperty("--chapter6-evidence-opacity");
+ if(!keepView){
+  conclusionMapWrap.classList.remove("chapter-six-zoom","chapter-six-clean");
+  conclusionMapWrap.style.removeProperty("--chapter6-evidence-opacity");
+ }else if(conclusionMapWrap.classList.contains("chapter-six-zoom")){
+  conclusionMapWrap.classList.add("chapter-six-clean");
+ }
  if(stop&&flying)map.stop();
 }
 function conclusionLater(fn,ms){
@@ -1509,12 +1513,16 @@ map.on("moveend",()=>{
   conclusionLater(conclusionGlide,0);
  }else if(!conclusionZoomFlying&&conclusionZoomTimer===null&&map.getZoom()<12)cancelConclusionZoom(false);
 });
-map.getContainer().addEventListener("pointerdown",()=>{
- if(conclusionZoomTimer!==null||conclusionZoomFlying)cancelConclusionZoom();
-},true);
-map.getContainer().addEventListener("keydown",()=>{
- if(conclusionZoomTimer!==null||conclusionZoomFlying)cancelConclusionZoom();
-},true);
+// Any interaction outside project/chapter navigation stops the automatic Chapter 6 sequence.
+function stopConclusionOnInteraction(event){
+ if(current!==6||!(conclusionZoomTimer!==null||conclusionZoomFlying||conclusionZoomActive))return;
+ const target=event.target;
+ if(target instanceof Element&&target.closest("header nav,header > a,#chapters,.controls"))return;
+ cancelConclusionZoom(true,true);
+}
+document.addEventListener("pointerdown",stopConclusionOnInteraction,true);
+document.addEventListener("click",stopConclusionOnInteraction,true);
+map.getContainer().addEventListener("keydown",stopConclusionOnInteraction,true);
 document.getElementById("legend-collapse").addEventListener("click",()=>{if(current===6)cancelConclusionZoom()});
 let miningStudiesOpen=false;
 function makePoliticalContextTimeline(){
