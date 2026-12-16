@@ -97,6 +97,9 @@
 
 /* Individual evidence elements are faded by the Chapter 6 sequence, not by pane opacity. */
 .map-wrap.chapter-six.chapter-six-clean .leaflet-pane:not(.leaflet-map-pane):not(.leaflet-tile-pane):not(.leaflet-popup-pane){visibility:hidden;pointer-events:none}
+/* The standalone flyover is a bare satellite image from its first frame. Preserve attribution and controls. */
+.map-wrap.flyover-mode .leaflet-pane:not(.leaflet-map-pane):not(.leaflet-tile-pane){visibility:hidden!important;pointer-events:none!important}
+.map-wrap.flyover-mode .right-legend,.map-wrap.flyover-mode .connection-map-caption{display:none!important}
  /* Chapter 6: hold the evidence symbols themselves completely still. */
 .map-wrap.chapter-six .leaflet-overlay-pane path,
 .map-wrap.chapter-six .leaflet-marker-pane .leaflet-marker-icon,
@@ -146,7 +149,7 @@ main.map-only>.map-wrap{width:100%;height:calc(100svh - 58px);min-height:0}
 @media(max-width:800px){main.map-only>.map-wrap{height:calc(100svh - 52px);min-height:0}main.map-only #map{min-height:0}}
 
 #reading-panel > .evidence-section[hidden],.reference-dialog [hidden]{display:none!important}.reference-dialog{box-sizing:border-box;width:min(640px,92vw);max-height:86vh;overflow:auto;background:#111;color:#ddd;border:1px solid #555;padding:24px;font:12px/1.8 monospace}.reference-dialog::backdrop{background:rgba(0,0,0,.75)}.reference-dialog .source,.reference-dialog .about-note{border:0;margin:12px 0 0;padding:0}.reference-close{display:block;margin:0 0 18px auto;background:transparent;border:1px solid #666;color:#eee;padding:7px 12px;font:11px monospace;cursor:pointer}
-</style></head><body id="top"><header><a href="index.html?chapter=1"><strong>THE PRICE OF GOLD</strong></a><nav aria-label="Project navigation"><a href="index.html?chapter=1" aria-current="page">THE MAP</a><a href="investigation.html">THE INVESTIGATION</a><a href="sources.html">SOURCES</a><a href="#about">ABOUT</a></nav></header><main><article id="reading-panel"><div class="eyebrow">MADRE DE DIOS, PERU · 2019–2025 · HISTORICAL CONTEXT</div><p class="project-subtitle">Deforestation, Sex Trafficking, and Impunity in the Peruvian Amazon</p><div class="chapters" id="chapters"></div><div class="eyebrow" id="number"></div><h1 id="title"></h1><div id="body"></div><div class="controls"><button id="prev">← PREVIOUS</button><span class="eyebrow" id="progress"></span><button id="next">NEXT →</button></div><div class="evidence-section"><div class="evidence-heading"><span class="eyebrow">MAP RECORDS</span><span id="evidence-count"></span></div><div class="map-instruction">These are the source-linked locations on the map, grouped by chapter. Select a record to locate it and open its source. Earlier chapters remain available; other research sources appear below.</div><div class="evidence-grid" id="evidence-list"></div><div class="evidence-detail" id="evidence-detail" hidden></div></div><div class="source" id="sources-section"><div class="eyebrow">EVIDENCE & SOURCES</div><div id="sources"></div></div><section class="about-note" id="about"><div class="eyebrow">ABOUT THE INVESTIGATION</div>
+</style></head><body id="top"><header><a href="index.html?chapter=1"><strong>THE PRICE OF GOLD</strong></a><nav aria-label="Project navigation"><a href="index.html?chapter=1" aria-current="page">THE MAP</a><a href="index.html?flyover=1">FLYOVER</a><a href="investigation.html">THE INVESTIGATION</a><a href="sources.html">SOURCES</a><a href="#about">ABOUT</a></nav></header><main><article id="reading-panel"><div class="eyebrow">MADRE DE DIOS, PERU · 2019–2025 · HISTORICAL CONTEXT</div><p class="project-subtitle">Deforestation, Sex Trafficking, and Impunity in the Peruvian Amazon</p><div class="chapters" id="chapters"></div><div class="eyebrow" id="number"></div><h1 id="title"></h1><div id="body"></div><div class="controls"><button id="prev">← PREVIOUS</button><span class="eyebrow" id="progress"></span><button id="next">NEXT →</button></div><div class="evidence-section"><div class="evidence-heading"><span class="eyebrow">MAP RECORDS</span><span id="evidence-count"></span></div><div class="map-instruction">These are the source-linked locations on the map, grouped by chapter. Select a record to locate it and open its source. Earlier chapters remain available; other research sources appear below.</div><div class="evidence-grid" id="evidence-list"></div><div class="evidence-detail" id="evidence-detail" hidden></div></div><div class="source" id="sources-section"><div class="eyebrow">EVIDENCE & SOURCES</div><div id="sources"></div></div><section class="about-note" id="about"><div class="eyebrow">ABOUT THE INVESTIGATION</div>
 <p><em>The Price of Gold</em> examines how corruption may sustain illegal gold mining and sex trafficking in Madre de Dios, Peru, between 2019 and 2025. Against the backdrop of rising international gold prices, the construction of the Southern Interoceanic Highway and the limitations of Peru’s mining formalization strategy (REINFO), the project investigates the relationship between environmental destruction, human exploitation and the institutions responsible for enforcement.</p>
 <p><strong>Research question</strong></p>
 <p>How does the commodification of state non-enforcement sustain illegal gold mining and sex trafficking in Madre de Dios, Peru?</p>
@@ -185,6 +188,19 @@ const chapters=[
 // The previous eighth chapter was an optional animated recap and is no longer part of the investigation.
 chapters.pop();
 const visibleChapterIds=[0,1,2,3,4,6];
+// Shareable, label-free aerial view; the existing reading panel remains available.
+const flyoverMode=new URLSearchParams(window.location.search).get("flyover")==="1";
+const flyoverOpening={center:[-12.888,-69.991],zoom:14};
+if(flyoverMode){
+ document.querySelector("main").classList.add("map-only");
+ document.querySelector(".map-wrap").classList.add("flyover-mode");
+ const toggle=document.getElementById("text-panel-toggle");
+ toggle.setAttribute("aria-expanded","false");
+ toggle.setAttribute("aria-label","Open text panel");
+ toggle.title="Open text panel";
+ document.querySelector('header a[aria-current="page"]')?.removeAttribute("aria-current");
+ document.querySelector('header a[href="index.html?flyover=1"]')?.setAttribute("aria-current","page");
+}
 // Public URLs use visible chapter numbers 1–6, independent of internal indices.
 function chapterIndexFromURL(){
  const raw=new URLSearchParams(window.location.search).get("chapter");
@@ -198,7 +214,7 @@ function syncChapterURL(mode="replace",clearHash=false){
  if(clearHash)url.hash="";
  if(url.href!==window.location.href)history[mode==="push"?"pushState":"replaceState"](null,"",url);
 }
-const map=L.map("map",{zoomControl:false,scrollWheelZoom:false,maxZoom:17,zoomAnimation:false}).setView([-13.0,-70.0],6);L.control.zoom({position:"bottomright"}).addTo(map);L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,attribution:"Imagery © Esri"}).addTo(map);
+const map=L.map("map",{zoomControl:false,scrollWheelZoom:false,maxZoom:17,zoomAnimation:false}).setView(flyoverMode?flyoverOpening.center:[-13.0,-70.0],flyoverMode?flyoverOpening.zoom:6);L.control.zoom({position:"bottomright"}).addTo(map);L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,attribution:"Imagery © Esri"}).addTo(map);
 const historicalPane=map.createPane("historicalMarkers");historicalPane.style.zIndex="625";historicalPane.style.pointerEvents="none";
 const layer=L.layerGroup().addTo(map);let regionalMiningData=null;const localBounds=L.latLngBounds([[-13.22,-70.63],[-12.10,-69.07]]);const regionSites=[{name:"Cusco · Andean connection",p:[-13.5319,-71.9675]},{name:"Abancay · Apurímac",p:[-13.6339,-72.8814]},{name:"Puerto Maldonado · regional capital",p:[-12.5933,-69.1891]},{name:"Mazuko · highway junction",p:[-13.096,-70.367]},{name:"La Pampa · Interoceanic Highway sector",p:[-12.8965,-69.996]},{name:"Pariamanu · documented mining pressure",p:[-12.30,-69.88]}];const introTowns={
  "Cusco":{coord:[-13.5319,-71.9675],zoom:9,context:"Andean connection to the Interoceanic road network; a geographic reference, not a trafficking origin."},
@@ -250,7 +266,7 @@ function introParagraph(text){
 let footprints=null;fetch("./la_pampa_mining_preview.geojson").then(r=>r.ok?r.json():null).then(j=>{footprints=j;render(false)}).catch(()=>{});function savedNumber(key,max){try{const n=Number(localStorage.getItem(key));return Number.isInteger(n)&&n>=0&&n<=max?n:0}catch{return 0}}
 function rememberReadingPosition(){try{localStorage.setItem("price-of-impunity-chapter",String(current));localStorage.setItem("price-of-impunity-trafficking-step",String(traffickingStep))}catch{}}
 let current=savedNumber("price-of-impunity-chapter",6),activeEvidence=null,traffickingStep=savedNumber("price-of-impunity-trafficking-step",2);if(!visibleChapterIds.includes(current))current=0;
-const initialChapterIndex=chapterIndexFromURL();if(initialChapterIndex!==null)current=visibleChapterIds[initialChapterIndex];syncChapterURL("replace");
+const initialChapterIndex=chapterIndexFromURL();if(flyoverMode)current=6;else if(initialChapterIndex!==null)current=visibleChapterIds[initialChapterIndex];syncChapterURL("replace");
 const evidenceLayers=new Map();const traffickingStageLayer=L.layerGroup().addTo(map);
 const courtMapLayer=L.layerGroup().addTo(map);let selectedCourt="madre";
 const prosecutorStatisticsSource="https://www.sbs.gob.pe/Portals/5/jer/TIPOG_REG/files/Catalogo%20de%20tipolog%C3%ADas%20de%20trata%20de%20personas.pdf";
@@ -1537,6 +1553,22 @@ function conclusionTransition(shot,done){
 }
 function scheduleConclusionZoom(){
  cancelConclusionZoom();
+ if(flyoverMode){
+  // Start at La Pampa, without the evidence-map introduction or zoom sequence.
+  conclusionMapWrap.classList.add("chapter-six-clean");
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  conclusionZoomActive=true;
+  const started=performance.now();
+  function holdOpeningView(){
+   if(conclusionTilesLoading()&&performance.now()-started<8000){conclusionLater(holdOpeningView,150);return}
+   conclusionLater(()=>{
+    conclusionZoomFlying=true;
+    conclusionGlide();
+   },5000);
+  }
+  conclusionLater(holdOpeningView,100);
+  return;
+ }
  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
  conclusionZoomTimer=setTimeout(()=>{
   conclusionZoomTimer=null;
@@ -1749,7 +1781,7 @@ function render(resetView=true){
  document.getElementById("chapters").replaceChildren(...visibleChapterIds.map((id,i)=>{const b=document.createElement("button");b.textContent=String(i+1).padStart(2,"0");b.className=id===current?"active":"";b.title=chapters[id].title;b.onclick=()=>go(i);return b}));
  layer.clearLayers();evidenceLayers.clear();drawEvidenceList();createLegend();updateHighwayOverlay();updateOfficialCorridor();updateJudicialBoundary();
  // Begin Chapter 3 over the mining landscape; the recruitment button still reveals all eight regions.
- if(resetView){if(current===0)map.fitBounds([[-13.65,-72.12],[-12.43,-69.03]],{padding:[55,55],maxZoom:8,animate:false});else if(current===2||current===3)map.fitBounds(localBounds,{padding:[30,30],maxZoom:9,animate:false});else if(current===6)map.fitBounds(localBounds,{padding:[24,24],maxZoom:9,animate:false});else map.fitBounds(localBounds,{padding:[24,24],maxZoom:9,animate:false})}
+ if(resetView){if(flyoverMode)map.setView(flyoverOpening.center,flyoverOpening.zoom,{animate:false});else if(current===0)map.fitBounds([[-13.65,-72.12],[-12.43,-69.03]],{padding:[55,55],maxZoom:8,animate:false});else if(current===2||current===3)map.fitBounds(localBounds,{padding:[30,30],maxZoom:9,animate:false});else if(current===6)map.fitBounds(localBounds,{padding:[24,24],maxZoom:9,animate:false});else map.fitBounds(localBounds,{padding:[24,24],maxZoom:9,animate:false})}
  drawChapterPlaces();
  if(current!==0&&shownLayer("context"))regionSites.forEach((v,i)=>{if(mapPlaceNames.some(name=>v.name.startsWith(name+" ·"))||v.name.startsWith("Pariamanu ·"))return;const col=current>=1&&[4,5].includes(i)?"#e2bb55":"#eeeeee";L.circleMarker(v.p,{radius:5,color:col,fillColor:col,fillOpacity:.9,weight:1})
  .bindPopup("<strong>"+v.name+"</strong><p>"+(i===0||i===1?"Andean geographic reference, not a case-specific recruitment site.":i===2?"Regional-capital reference, not an individual incident location.":i===3?"Transport junction, not evidence of criminal activity.":"Approximate mining study-area reference, not a verified individual mine.")+"</p>")
@@ -1805,7 +1837,7 @@ fetch("./data/madre_de_dios_mining_scar_outlines.geojson",{cache:"no-cache"})
 const frontierTimelineScript=document.createElement("script");
 frontierTimelineScript.src="./assets/frontier-timeline.js?v=20261124i";
 document.body.append(frontierTimelineScript);
-function go(i,historyMode="push"){stopConnectionAnimation();current=visibleChapterIds[Math.max(0,Math.min(visibleChapterIds.length-1,i))];syncChapterURL(historyMode,historyMode==="push");activeEvidence=null;openEvidenceGroups.clear();openEvidenceGroups.add({0:"geography",1:"mining",2:"trafficking",3:"institutions",4:"connections",6:"connections"}[current]);if(current===7)connectionStage=0;rememberReadingPosition();setLegendOpen(false);render();document.querySelector("article").scrollTop=0;if(window.matchMedia("(max-width:800px)").matches)document.getElementById("chapters").scrollIntoView({block:"start",behavior:"smooth"});if(current===7)startConnectionAnimation()};document.getElementById("prev").onclick=()=>go(visibleChapterIds.indexOf(current)-1);document.getElementById("next").onclick=()=>go(visibleChapterIds.indexOf(current)+1);window.addEventListener("popstate",()=>{const index=chapterIndexFromURL();if(index!==null&&visibleChapterIds[index]!==current)go(index,"replace")});openEvidenceGroups.clear();openEvidenceGroups.add({0:"geography",1:"mining",2:"trafficking",3:"institutions",4:"connections",6:"connections"}[current]);render();
+function go(i,historyMode="push"){if(flyoverMode){window.location.href="index.html?chapter="+(Math.max(0,Math.min(visibleChapterIds.length-1,i))+1);return}stopConnectionAnimation();current=visibleChapterIds[Math.max(0,Math.min(visibleChapterIds.length-1,i))];syncChapterURL(historyMode,historyMode==="push");activeEvidence=null;openEvidenceGroups.clear();openEvidenceGroups.add({0:"geography",1:"mining",2:"trafficking",3:"institutions",4:"connections",6:"connections"}[current]);if(current===7)connectionStage=0;rememberReadingPosition();setLegendOpen(false);render();document.querySelector("article").scrollTop=0;if(window.matchMedia("(max-width:800px)").matches)document.getElementById("chapters").scrollIntoView({block:"start",behavior:"smooth"});if(current===7)startConnectionAnimation()};document.getElementById("prev").onclick=()=>go(visibleChapterIds.indexOf(current)-1);document.getElementById("next").onclick=()=>go(visibleChapterIds.indexOf(current)+1);window.addEventListener("popstate",()=>{const index=chapterIndexFromURL();if(index!==null&&visibleChapterIds[index]!==current)go(index,"replace")});openEvidenceGroups.clear();openEvidenceGroups.add({0:"geography",1:"mining",2:"trafficking",3:"institutions",4:"connections",6:"connections"}[current]);render();
 
 // Map-edge toggle; keep the existing map and its active state.
 const textPanelToggle=document.getElementById("text-panel-toggle");
@@ -1830,6 +1862,7 @@ document.querySelector("header nav").addEventListener("click",event=>{
 const mapHomeLinks=document.querySelectorAll('header a[href="index.html?chapter=1"]');
 for(const mapHomeNav of mapHomeLinks){
  mapHomeNav.addEventListener("click",event=>{
+  if(flyoverMode)return;
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
   if(textPanelLayout.classList.contains("map-only"))setTextPanelHidden(false);
