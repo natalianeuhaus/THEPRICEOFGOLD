@@ -1365,12 +1365,12 @@ function scheduleIntroFlyover(){
   map.flyTo([-12.87,-70.02],9,{duration:3.6,easeLinearity:.18});
  },1300);
 }
-let conclusionZoomTimer=null,conclusionZoomFlying=false,conclusionZoomActive=false;
+let conclusionZoomTimer=null,conclusionZoomFlying=false,conclusionZoomActive=false,conclusionGlideStarted=false;
 const conclusionMapWrap=document.querySelector(".map-wrap");
 function cancelConclusionZoom(stop=true){
  if(conclusionZoomTimer!==null){clearTimeout(conclusionZoomTimer);conclusionZoomTimer=null}
  const flying=conclusionZoomFlying;
- conclusionZoomFlying=false;conclusionZoomActive=false;
+ conclusionZoomFlying=false;conclusionZoomActive=false;conclusionGlideStarted=false;
  conclusionMapWrap.classList.remove("chapter-six-zoom","chapter-six-clean");
  conclusionMapWrap.style.removeProperty("--chapter6-evidence-opacity");
  if(stop&&flying)map.stop();
@@ -1393,14 +1393,22 @@ function scheduleConclusionZoom(){
    conclusionZoomFlying=true;
    // Center the close-up inside the existing model-detected disturbance near the La Pampa highway reference.
    const zoom=15;
-   const target=[-12.904,-69.991];
+   const target=[-12.895,-69.991];
    map.flyTo(target,zoom,{duration:26,easeLinearity:.15});
   },1700);
  },650);
 }
 map.on("moveend",()=>{
  if(!conclusionZoomActive)return;
- if(conclusionZoomFlying){if(map.getZoom()>=14.9)conclusionZoomFlying=false;return}
+ if(conclusionZoomFlying){
+  if(map.getZoom()<14.9)return;
+  if(!conclusionGlideStarted){
+   conclusionGlideStarted=true;
+   // At the close-up scale, glide gently north over the documented mining landscape.
+   map.panTo([-12.89,-69.991],{animate:true,duration:8,easeLinearity:.55});
+  }else conclusionZoomFlying=false;
+  return;
+ }
  if(conclusionZoomTimer===null&&map.getZoom()<12)cancelConclusionZoom(false);
 });
 map.getContainer().addEventListener("pointerdown",()=>{
