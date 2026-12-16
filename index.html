@@ -1369,7 +1369,7 @@ function scheduleIntroFlyover(){
   map.flyTo([-12.87,-70.02],9,{duration:3.6,easeLinearity:.18});
  },1300);
 }
-let conclusionZoomTimer=null,conclusionZoomFlying=false,conclusionZoomActive=false,conclusionPanIndex=0,conclusionPanMoving=false;
+let conclusionZoomTimer=null,conclusionZoomFlying=false,conclusionZoomActive=false,conclusionPanIndex=0,conclusionPanMoving=false,conclusionSceneIndex=0;
 const conclusionMapWrap=document.querySelector(".map-wrap");
 const conclusionShutter=document.createElement("div");
 conclusionShutter.className="chapter-six-shutter";
@@ -1387,10 +1387,20 @@ const conclusionPanPath=[
  [-12.875,-69.976],
  [-12.890,-69.986]
 ];
+// Each subsequent framing is inside the existing regional model-detected mining footprint.
+// Southern La Pampa, Barranco Chico (near Mazuko), Huepetuhe, then Delta Uno.
+// The northern Pariamanú River sector is intentionally omitted.
+const conclusionFollowingScenes=[
+ {center:[-12.986,-69.944],zoom:15,pan:[[-12.992,-69.950],[-12.998,-69.956]]},
+ {center:[-13.056,-70.420],zoom:15,pan:[[-13.050,-70.426]]},
+ {center:[-13.0429,-70.5596],zoom:15,pan:[[-13.0309,-70.5656]]},
+ {center:[-12.7972,-70.5263],zoom:15,pan:[[-12.7852,-70.5263],[-12.7792,-70.5263]]}
+];
+let conclusionActivePanPath=conclusionPanPath;
 function cancelConclusionZoom(stop=true){
  if(conclusionZoomTimer!==null){clearTimeout(conclusionZoomTimer);conclusionZoomTimer=null}
  const flying=conclusionPanMoving;
- conclusionZoomFlying=false;conclusionZoomActive=false;conclusionPanMoving=false;conclusionPanIndex=0;
+ conclusionZoomFlying=false;conclusionZoomActive=false;conclusionPanMoving=false;conclusionPanIndex=0;conclusionSceneIndex=0;conclusionActivePanPath=conclusionPanPath;
  conclusionShutter.classList.remove("covered");
  conclusionShutter.replaceChildren();
  conclusionMapWrap.classList.remove("chapter-six-zoom","chapter-six-clean");
@@ -1410,11 +1420,12 @@ function conclusionTilesLoading(){
 }
 function conclusionGlide(){
  if(!conclusionZoomActive||!conclusionZoomFlying)return;
- if(conclusionPanIndex>=conclusionPanPath.length){
-  conclusionPanMoving=false;conclusionZoomFlying=false;return;
+ if(conclusionPanIndex>=conclusionActivePanPath.length){
+  conclusionPanMoving=false;
+  conclusionNextScene();return;
  }
  conclusionPanMoving=true;
- map.panTo(conclusionPanPath[conclusionPanIndex],{animate:true,duration:16,easeLinearity:.8});
+ map.panTo(conclusionActivePanPath[conclusionPanIndex],{animate:true,duration:16,easeLinearity:.8});
 }
 function captureConclusionStill(){
  const root=map.getContainer(),bounds=root.getBoundingClientRect();
@@ -1432,19 +1443,29 @@ function captureConclusionStill(){
  conclusionShutter.replaceChildren(snapshot);
  conclusionShutter.classList.add("covered");
 }
+function conclusionNextScene(){
+ if(!conclusionZoomActive||!conclusionZoomFlying)return;
+ const scene=conclusionFollowingScenes[conclusionSceneIndex++];
+ if(!scene){conclusionZoomFlying=false;return}
+ conclusionTransition(scene,()=>{
+  conclusionActivePanPath=scene.pan;conclusionPanIndex=0;conclusionGlide();
+ });
+}
 function conclusionShot(index){
  if(index>=conclusionShots.length){conclusionGlide();return}
+ conclusionTransition(conclusionShots[index],()=>conclusionShot(index+1));
+}
+function conclusionTransition(shot,done){
  // Preserve the outgoing aerial photograph while the next map view loads underneath.
  captureConclusionStill();
  conclusionLater(()=>{
-  const shot=conclusionShots[index];
   map.setView(shot.center,shot.zoom,{animate:false});
   const started=performance.now();
   function waitForTiles(){
    if(conclusionTilesLoading()&&performance.now()-started<2800){conclusionLater(waitForTiles,120);return}
    // Dissolve the intact outgoing photograph directly into the incoming satellite view.
    conclusionShutter.classList.remove("covered");
-   conclusionLater(()=>{conclusionShutter.replaceChildren();conclusionLater(()=>conclusionShot(index+1),2500)},1750);
+   conclusionLater(()=>{conclusionShutter.replaceChildren();conclusionLater(done,2500)},1750);
   }
   conclusionLater(waitForTiles,300);
  },180);
@@ -1469,7 +1490,7 @@ function scheduleConclusionZoom(){
 map.on("moveend",()=>{
  if(!conclusionZoomActive)return;
  if(conclusionPanMoving){
-  const target=conclusionPanPath[conclusionPanIndex];
+  const target=conclusionActivePanPath[conclusionPanIndex];
   if(map.distance(map.getCenter(),L.latLng(target))>60)return;
   conclusionPanMoving=false;
   conclusionPanIndex++;
