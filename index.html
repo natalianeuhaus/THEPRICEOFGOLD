@@ -95,7 +95,7 @@
 .chapter-six-shutter.covered{opacity:1;transition:none}
 .chapter-six-shutter img{position:absolute;display:block;max-width:none!important;max-height:none!important;pointer-events:none;user-select:none}
 
-.map-wrap.chapter-six.chapter-six-zoom .leaflet-pane:not(.leaflet-map-pane):not(.leaflet-tile-pane):not(.leaflet-popup-pane){opacity:var(--chapter6-evidence-opacity,1);transition:opacity 1.5s ease-in-out}
+/* Individual evidence elements are faded by the Chapter 6 sequence, not by pane opacity. */
 .map-wrap.chapter-six.chapter-six-clean .leaflet-pane:not(.leaflet-map-pane):not(.leaflet-tile-pane):not(.leaflet-popup-pane){visibility:hidden;pointer-events:none}
  /* Chapter 6: hold the evidence symbols themselves completely still. */
 .map-wrap.chapter-six .leaflet-overlay-pane path,
@@ -566,7 +566,7 @@ map.getPane("peru-national-outline-pane").style.zIndex="405";
 const peruOutlineLayer=L.geoJSON(null,{pane:"peru-national-outline-pane",interactive:false,style:{color:"#e2e2e2",weight:1.35,opacity:.75,fill:false,fillOpacity:0}}).addTo(map);
 fetch("https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/PER/ADM0/geoBoundaries-PER-ADM0_simplified.geojson")
  .then(r=>{if(!r.ok)throw Error("Country boundary HTTP "+r.status);return r.json()})
- .then(data=>peruOutlineLayer.addData(data))
+ .then(data=>{peruOutlineLayer.addData(data);if(current===6&&conclusionFadeStarted!==null)applyConclusionEvidenceFades()})
  .catch(err=>console.warn("Peru national boundary unavailable:",err));
 function updateJudicialBoundary(){
  judicialBoundaryLayer.clearLayers();
@@ -1402,9 +1402,61 @@ const conclusionFollowingScenes=[
  {center:[-12.890,-69.986],zoom:14,transferZoom:13,transferDuration:17,pan:[[-12.875,-69.976],[-12.870,-69.983],[-12.878,-69.990],[-12.888,-69.991]]}
 ];
 let conclusionActivePanPath=conclusionPanPath;
+let conclusionFadeStarted=null,conclusionEvidenceAnimations=[];
+const conclusionFadePhases=[2200,1900,3000,1700,1800,3000,1800,4800];
+const conclusionFadeDuration=conclusionFadePhases.reduce((sum,ms)=>sum+ms,0);
+function clearConclusionEvidenceFades(){
+ for(const animation of conclusionEvidenceAnimations)animation.cancel();
+ conclusionEvidenceAnimations=[];
+}
+function conclusionEvidenceCategory(el){
+ if(el.matches(".leaflet-tooltip,.highway-route-label"))return 5;
+ const stroke=(el.getAttribute("stroke")||"").toLowerCase();
+ const fill=(el.getAttribute("fill")||"").toLowerCase();
+ const markerMarkup=el.matches(".leaflet-marker-icon")?el.innerHTML.toLowerCase():"";
+ const colors=stroke+" "+fill+" "+markerMarkup;
+ if(el.matches(".documented-overlap-ring,.documented-overlap-outer-extra")||(stroke==="#f2f2f2"&&el.hasAttribute("stroke-dasharray")))return 4;
+ if(/#80bdf7|#8bbdf0|#77b9ef/.test(colors)){
+  return el.matches(".connection-flow,.institution-jurisdiction-flow,.institution-jurisdiction-hit")?0:1;
+ }
+ if(/#f0657f|#f38abf/.test(colors))return 2;
+ if(/#d8a4ff/.test(colors)||el.matches(".historical-ring-clickthrough"))return 3;
+ if(/#f0c64a|#e2bb55/.test(stroke)&&(!fill||fill==="none"))return 7;
+ if(/#e2bb55|#f0c64a/.test(colors))return 6;
+ return 5;
+}
+function applyConclusionEvidenceFades(){
+ if(conclusionFadeStarted===null||current!==6||conclusionZoomFlying)return;
+ clearConclusionEvidenceFades();
+ const root=map.getContainer();
+ const groups=conclusionFadePhases.map(()=>[]);
+ for(const el of root.querySelectorAll(".leaflet-pane svg path,.leaflet-marker-icon,.leaflet-tooltip")){
+  if(el.closest(".leaflet-popup-pane,.leaflet-tile-pane,.chapter-six-shutter"))continue;
+  if(el.matches("path")&&el.closest(".leaflet-marker-icon,.leaflet-tooltip"))continue;
+  groups[conclusionEvidenceCategory(el)].push(el);
+ }
+ const elapsed=Math.max(0,performance.now()-conclusionFadeStarted);
+ let offset=0;
+ groups.forEach((elements,phase)=>{
+  const span=conclusionFadePhases[phase];
+  const fade=Math.min(900,span*.65);
+  // Distinct start times for every element, with overlapping photographic fades.
+  // Large mining datasets share a bounded final phase instead of delaying the flight indefinitely.
+  const step=elements.length>1?(span-fade)/(elements.length-1):0;
+  elements.forEach((el,i)=>{
+   const delay=offset+i*step;
+   const opacity=Number(getComputedStyle(el).opacity);
+   const animation=el.animate([{opacity:Number.isFinite(opacity)?opacity:1},{opacity:0}],{duration:fade,delay,easing:"ease-in-out",fill:"both"});
+   animation.currentTime=elapsed;
+   conclusionEvidenceAnimations.push(animation);
+  });
+  offset+=span;
+ });
+}
 function cancelConclusionZoom(stop=true,keepView=false){
  if(conclusionZoomTimer!==null){clearTimeout(conclusionZoomTimer);conclusionZoomTimer=null}
  const flying=conclusionPanMoving||!!conclusionTransferScene;
+ conclusionFadeStarted=null;clearConclusionEvidenceFades();
  conclusionZoomFlying=false;conclusionZoomActive=false;conclusionPanMoving=false;conclusionPanIndex=0;conclusionSceneIndex=0;conclusionTransferScene=null;conclusionActivePanPath=conclusionPanPath;
  conclusionShutter.classList.remove("covered");
  conclusionShutter.replaceChildren();
@@ -1491,14 +1543,17 @@ function scheduleConclusionZoom(){
   if(current!==6)return;
   conclusionZoomActive=true;
   conclusionMapWrap.classList.add("chapter-six-zoom");
-  conclusionMapWrap.style.setProperty("--chapter6-evidence-opacity","0");
   map.closePopup();
+  conclusionFadeStarted=performance.now();
+  applyConclusionEvidenceFades();
   conclusionLater(()=>{
    conclusionMapWrap.classList.add("chapter-six-clean");
+   map.closePopup();
+   conclusionFadeStarted=null;clearConclusionEvidenceFades();
    conclusionZoomFlying=true;
-   conclusionLater(()=>conclusionShot(0),1800);
-  },1700);
- },850);
+   conclusionLater(()=>conclusionShot(0),2200);
+  },conclusionFadeDuration+100);
+ },5000);
 }
 map.on("moveend",()=>{
  if(!conclusionZoomActive)return;
@@ -1734,6 +1789,7 @@ function render(resetView=true){
  caseFiles.forEach(r=>{const first=r.layer==="mining"?1:r.layer==="trafficking"?2:3;if(first>current)return;const kind=r.layer==="corruption"?"institutions":r.layer;if(!shownLayer(kind))return;caseDot(r)});drawTraffickingStageOverlay();drawCourtMap();drawInstitutionJurisdictionLinks();drawConnectionOverlay();
  if(resetView&&current===0)scheduleIntroFlyover();
  if(resetView&&current===6)scheduleConclusionZoom();
+ else if(current===6&&conclusionFadeStarted!==null)applyConclusionEvidenceFades();
  if(resetView&&current===2)setTimeout(()=>{
   if(current===2&&traffickingStep===0)flashTraffickingMapMarkers(3);
  },450);
