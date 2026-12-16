@@ -1379,7 +1379,7 @@ const conclusionShots=[
  {center:[-12.84,-70.01],zoom:10},
  {center:[-12.875,-70.005],zoom:12},
  {center:[-12.876,-69.994],zoom:13},
- {center:[-12.888,-69.991],zoom:15}
+ {center:[-12.888,-69.991],zoom:14}
 ];
 const conclusionPanPath=[
  [-12.878,-69.990],
@@ -1391,10 +1391,10 @@ const conclusionPanPath=[
 // Southern La Pampa, Barranco Chico (near Mazuko), Huepetuhe, then Delta Uno.
 // The northern Pariamanú River sector is intentionally omitted.
 const conclusionFollowingScenes=[
- {center:[-12.986,-69.944],zoom:15,transferZoom:13,transferDuration:17,pan:[[-12.992,-69.950],[-12.998,-69.956]]},
- {center:[-13.056,-70.420],zoom:15,transferZoom:11,transferDuration:25,pan:[[-13.050,-70.426]]},
- {center:[-13.0429,-70.5596],zoom:15,transferZoom:12,transferDuration:18,pan:[[-13.0309,-70.5656]]},
- {center:[-12.7972,-70.5263],zoom:15,transferZoom:11,transferDuration:23,pan:[[-12.7852,-70.5263],[-12.7792,-70.5263]]}
+ {center:[-12.986,-69.944],zoom:14,transferZoom:13,transferDuration:17,pan:[[-12.992,-69.950],[-12.998,-69.956]]},
+ {center:[-13.056,-70.420],zoom:14,transferZoom:11,transferDuration:25,pan:[[-13.050,-70.426]]},
+ {center:[-13.0429,-70.5596],zoom:14,transferZoom:12,transferDuration:18,pan:[[-13.0309,-70.5656]]},
+ {center:[-12.7972,-70.5263],zoom:14,transferZoom:11,transferDuration:23,pan:[[-12.7852,-70.5263],[-12.7792,-70.5263]]}
 ];
 let conclusionActivePanPath=conclusionPanPath;
 function cancelConclusionZoom(stop=true){
@@ -1468,7 +1468,7 @@ function conclusionTransition(shot,done){
    if(conclusionTilesLoading()&&performance.now()-started<2800){conclusionLater(waitForTiles,120);return}
    // Dissolve the intact outgoing photograph directly into the incoming satellite view.
    conclusionShutter.classList.remove("covered");
-   conclusionLater(()=>{conclusionShutter.replaceChildren();conclusionLater(done,2500)},1750);
+   conclusionLater(()=>{conclusionShutter.replaceChildren();conclusionLater(done,shot.zoom>=14?5500:2500)},1750);
   }
   conclusionLater(waitForTiles,300);
  },180);
