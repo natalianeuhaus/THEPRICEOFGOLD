@@ -1369,7 +1369,7 @@ function scheduleIntroFlyover(){
   map.flyTo([-12.87,-70.02],9,{duration:3.6,easeLinearity:.18});
  },1300);
 }
-let conclusionZoomTimer=null,conclusionZoomFlying=false,conclusionZoomActive=false,conclusionPanIndex=0,conclusionPanMoving=false,conclusionSceneIndex=0;
+let conclusionZoomTimer=null,conclusionZoomFlying=false,conclusionZoomActive=false,conclusionPanIndex=0,conclusionPanMoving=false,conclusionSceneIndex=0,conclusionTransferScene=null;
 const conclusionMapWrap=document.querySelector(".map-wrap");
 const conclusionShutter=document.createElement("div");
 conclusionShutter.className="chapter-six-shutter";
@@ -1391,16 +1391,16 @@ const conclusionPanPath=[
 // Southern La Pampa, Barranco Chico (near Mazuko), Huepetuhe, then Delta Uno.
 // The northern Pariamanú River sector is intentionally omitted.
 const conclusionFollowingScenes=[
- {center:[-12.986,-69.944],zoom:15,pan:[[-12.992,-69.950],[-12.998,-69.956]]},
- {center:[-13.056,-70.420],zoom:15,pan:[[-13.050,-70.426]]},
- {center:[-13.0429,-70.5596],zoom:15,pan:[[-13.0309,-70.5656]]},
- {center:[-12.7972,-70.5263],zoom:15,pan:[[-12.7852,-70.5263],[-12.7792,-70.5263]]}
+ {center:[-12.986,-69.944],zoom:15,transferZoom:13,transferDuration:17,pan:[[-12.992,-69.950],[-12.998,-69.956]]},
+ {center:[-13.056,-70.420],zoom:15,transferZoom:11,transferDuration:25,pan:[[-13.050,-70.426]]},
+ {center:[-13.0429,-70.5596],zoom:15,transferZoom:12,transferDuration:18,pan:[[-13.0309,-70.5656]]},
+ {center:[-12.7972,-70.5263],zoom:15,transferZoom:11,transferDuration:23,pan:[[-12.7852,-70.5263],[-12.7792,-70.5263]]}
 ];
 let conclusionActivePanPath=conclusionPanPath;
 function cancelConclusionZoom(stop=true){
  if(conclusionZoomTimer!==null){clearTimeout(conclusionZoomTimer);conclusionZoomTimer=null}
- const flying=conclusionPanMoving;
- conclusionZoomFlying=false;conclusionZoomActive=false;conclusionPanMoving=false;conclusionPanIndex=0;conclusionSceneIndex=0;conclusionActivePanPath=conclusionPanPath;
+ const flying=conclusionPanMoving||!!conclusionTransferScene;
+ conclusionZoomFlying=false;conclusionZoomActive=false;conclusionPanMoving=false;conclusionPanIndex=0;conclusionSceneIndex=0;conclusionTransferScene=null;conclusionActivePanPath=conclusionPanPath;
  conclusionShutter.classList.remove("covered");
  conclusionShutter.replaceChildren();
  conclusionMapWrap.classList.remove("chapter-six-zoom","chapter-six-clean");
@@ -1447,8 +1447,11 @@ function conclusionNextScene(){
  if(!conclusionZoomActive||!conclusionZoomFlying)return;
  const scene=conclusionFollowingScenes[conclusionSceneIndex++];
  if(!scene){conclusionZoomFlying=false;return}
- conclusionTransition(scene,()=>{
-  conclusionActivePanPath=scene.pan;conclusionPanIndex=0;conclusionGlide();
+ // Pull back using a photographic dissolve, travel over the intervening terrain at a fixed scale,
+ // then dissolve into the next close view. No continuously animated change in zoom.
+ conclusionTransition({center:map.getCenter(),zoom:scene.transferZoom},()=>{
+  conclusionTransferScene=scene;
+  map.panTo(scene.center,{animate:true,duration:scene.transferDuration,easeLinearity:.8});
  });
 }
 function conclusionShot(index){
@@ -1489,6 +1492,15 @@ function scheduleConclusionZoom(){
 }
 map.on("moveend",()=>{
  if(!conclusionZoomActive)return;
+ if(conclusionTransferScene){
+  const scene=conclusionTransferScene;
+  if(map.distance(map.getCenter(),L.latLng(scene.center))>150)return;
+  conclusionTransferScene=null;
+  conclusionLater(()=>conclusionTransition(scene,()=>{
+   conclusionActivePanPath=scene.pan;conclusionPanIndex=0;conclusionGlide();
+  }),0);
+  return;
+ }
  if(conclusionPanMoving){
   const target=conclusionActivePanPath[conclusionPanIndex];
   if(map.distance(map.getCenter(),L.latLng(target))>60)return;
