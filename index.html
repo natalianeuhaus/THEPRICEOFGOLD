@@ -180,8 +180,23 @@ main.map-only>.map-wrap{width:100%;height:calc(100svh - 58px);min-height:0}
  main:not(.map-only) .right-legend{top:50px;max-height:calc(100% - 80px - var(--map-bottom-clearance))}
  main:not(.map-only) #text-panel-toggle{left:var(--reading-width)}
  main.map-only #text-panel-toggle{left:0}
+ /* Chapter 2's yearly sequence has its own bottom controls. Keep the
+    timeline inside the visible viewport, and keep the drawer above its image. */
+ main,main.map-only{--frontier-mobile-controls:144px}
+ main>.map-wrap.frontier-active,main.map-only>.map-wrap.frontier-active{
+  --frontier-panel-height:var(--frontier-mobile-controls);
+  height:calc(100% - var(--map-bottom-clearance));min-height:0;bottom:auto
+ }
+ main>.map-wrap.frontier-active #map{height:calc(100% - var(--frontier-panel-height))}
+ main>.map-wrap.frontier-active .frontier-timelapse{z-index:804}
+ main>.map-wrap.frontier-active .leaflet-bottom{bottom:0}
+ main:has(>.map-wrap.frontier-active)>#reading-panel{
+  height:calc(100% - var(--frontier-mobile-controls) - var(--map-bottom-clearance));
+  max-height:calc(100% - var(--frontier-mobile-controls) - var(--map-bottom-clearance));
+  bottom:auto;padding-bottom:30px
+ }
 }
-/* If an older browser honors viewport-fit on every edge, keep landscape clear of its cutout. */
+ /* If an older browser honors viewport-fit on every edge, keep landscape clear of its cutout. */
 @media(max-width:1000px) and (orientation:landscape){
  body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 }
