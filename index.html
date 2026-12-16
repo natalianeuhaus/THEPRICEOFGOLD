@@ -139,7 +139,7 @@ main.map-only>.map-wrap{width:100%;height:calc(100svh - 58px);min-height:0}
 @media(max-width:800px){main.map-only>.map-wrap{height:calc(100svh - 52px);min-height:0}main.map-only #map{min-height:0}}
 
 #reading-panel > .evidence-section[hidden],.reference-dialog [hidden]{display:none!important}.reference-dialog{box-sizing:border-box;width:min(640px,92vw);max-height:86vh;overflow:auto;background:#111;color:#ddd;border:1px solid #555;padding:24px;font:12px/1.8 monospace}.reference-dialog::backdrop{background:rgba(0,0,0,.75)}.reference-dialog .source,.reference-dialog .about-note{border:0;margin:12px 0 0;padding:0}.reference-close{display:block;margin:0 0 18px auto;background:transparent;border:1px solid #666;color:#eee;padding:7px 12px;font:11px monospace;cursor:pointer}
-</style></head><body id="top"><header><a href="index.html?chapter=1"><strong>THE PRICE OF GOLD</strong></a><nav aria-label="Project navigation"><a href="index.html?chapter=1" aria-current="page">THE MAP</a><a href="investigation.html">THE INVESTIGATION</a><a href="#about">ABOUT</a></nav></header><main><article id="reading-panel"><div class="eyebrow">MADRE DE DIOS, PERU · 2019–2025 · HISTORICAL CONTEXT</div><p class="project-subtitle">Deforestation, Sex Trafficking, and Impunity in the Peruvian Amazon</p><div class="chapters" id="chapters"></div><div class="eyebrow" id="number"></div><h1 id="title"></h1><div id="body"></div><div class="controls"><button id="prev">← PREVIOUS</button><span class="eyebrow" id="progress"></span><button id="next">NEXT →</button></div><div class="evidence-section"><div class="evidence-heading"><span class="eyebrow">MAP RECORDS</span><span id="evidence-count"></span></div><div class="map-instruction">These are the source-linked locations on the map, grouped by chapter. Select a record to locate it and open its source. Earlier chapters remain available; other research sources appear below.</div><div class="evidence-grid" id="evidence-list"></div><div class="evidence-detail" id="evidence-detail" hidden></div></div><div class="source" id="sources-section"><div class="eyebrow">EVIDENCE & SOURCES</div><div id="sources"></div></div><section class="about-note" id="about"><div class="eyebrow">ABOUT THE INVESTIGATION</div>
+</style></head><body id="top"><header><a href="index.html?chapter=1"><strong>THE PRICE OF GOLD</strong></a><nav aria-label="Project navigation"><a href="index.html?chapter=1" aria-current="page">THE MAP</a><a href="investigation.html">THE INVESTIGATION</a><a href="sources.html">SOURCES</a><a href="#about">ABOUT</a></nav></header><main><article id="reading-panel"><div class="eyebrow">MADRE DE DIOS, PERU · 2019–2025 · HISTORICAL CONTEXT</div><p class="project-subtitle">Deforestation, Sex Trafficking, and Impunity in the Peruvian Amazon</p><div class="chapters" id="chapters"></div><div class="eyebrow" id="number"></div><h1 id="title"></h1><div id="body"></div><div class="controls"><button id="prev">← PREVIOUS</button><span class="eyebrow" id="progress"></span><button id="next">NEXT →</button></div><div class="evidence-section"><div class="evidence-heading"><span class="eyebrow">MAP RECORDS</span><span id="evidence-count"></span></div><div class="map-instruction">These are the source-linked locations on the map, grouped by chapter. Select a record to locate it and open its source. Earlier chapters remain available; other research sources appear below.</div><div class="evidence-grid" id="evidence-list"></div><div class="evidence-detail" id="evidence-detail" hidden></div></div><div class="source" id="sources-section"><div class="eyebrow">EVIDENCE & SOURCES</div><div id="sources"></div></div><section class="about-note" id="about"><div class="eyebrow">ABOUT THE INVESTIGATION</div>
 <p><em>The Price of Gold</em> examines how corruption may sustain illegal gold mining and sex trafficking in Madre de Dios, Peru, between 2019 and 2025. Against the backdrop of rising international gold prices, the construction of the Southern Interoceanic Highway and the limitations of Peru’s mining formalization strategy (REINFO), the project investigates the relationship between environmental destruction, human exploitation and the institutions responsible for enforcement.</p>
 <p><strong>Research question</strong></p>
 <p>How does the commodification of state non-enforcement sustain illegal gold mining and sex trafficking in Madre de Dios, Peru?</p>
@@ -1164,7 +1164,7 @@ function makeSourceGuide(){
  d.append(dl);return d
 }
 document.getElementById("sources").after(makeSourceGuide());
-const sourceNav=document.createElement("a");sourceNav.href="#sources-section";sourceNav.textContent="SOURCES";document.querySelector('nav a[href="#about"]').before(sourceNav);
+
 // Keep reference material outside the chapter's reading flow.
 const referenceDialog=document.createElement("dialog");referenceDialog.className="reference-dialog";referenceDialog.setAttribute("aria-label","Investigation references");
 const referenceClose=document.createElement("button");referenceClose.type="button";referenceClose.className="reference-close";referenceClose.textContent="CLOSE ×";referenceClose.onclick=()=>referenceDialog.close();
@@ -1177,9 +1177,9 @@ function openReference(kind,guide=false){
  if(!referenceDialog.open)referenceDialog.showModal();
  if(guide){const target=document.getElementById("source-guide");target.open=true;target.scrollIntoView({block:"start"});}else referenceDialog.scrollTop=0;
 }
-sourceNav.addEventListener("click",event=>{event.preventDefault();openReference("sources")});
+
 document.querySelector('nav a[href="#about"]').addEventListener("click",event=>{event.preventDefault();openReference("about")});
-document.getElementById("body").addEventListener("click",event=>{if(event.target.closest('a[href="#source-guide"]')){event.preventDefault();openReference("sources",true)}});
+
 const chapter2PlaceIds={"La Pampa":"regional-lapampa","Huepetuhe":"regional-huepetuhe","Delta Uno":"regional-delta","Delta":"regional-delta","Pariamanú River":"regional-pariamanu"};
 const chapter2PlacePattern=/\b(Madre de Dios|Mining Corridor|Peruvian Amazon|Pariamanú River|Delta Uno|La Pampa|Huepetuhe|Delta)\b/g;
 function focusChapter2Place(name){
@@ -1518,7 +1518,7 @@ function render(resetView=true){
   const link=document.createElement("a");link.href="https://www.gob.pe/institucion/presidencia/noticias/1442250-presidenta-keiko-fujimori-anuncia-incorporacion-del-peru-al-escudo-de-las-americas-para-fortalecer-lucha-contra-la-criminalidad";link.target="_blank";link.rel="noopener";link.textContent="PRESIDENCY OF PERU · SEPTEMBER 10, 2026 ↗";
   postscript.append(heading,note,link);paragraphs.push(postscript);
  }
- const guideJump=document.createElement("a");guideJump.href="#source-guide";guideJump.className="guide-jump";guideJump.textContent="WHO ARE THESE SOURCES AND INSTITUTIONS? · OPEN GUIDE ↓";
+ const guideJump=document.createElement("a");guideJump.href="sources.html#source-guide";guideJump.className="guide-jump";guideJump.textContent="WHO ARE THESE SOURCES AND INSTITUTIONS? · OPEN GUIDE ↓";
  paragraphs.push(guideJump);
  body.replaceChildren(...paragraphs);drawTraffickingStages();drawMiningStatistics();drawCourtStatistics();drawCuscoComparison();drawConnectionOverview();drawConnectionControls();
  const src=document.getElementById("sources");src.replaceChildren(...c.sources.map(([label,url])=>{const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.textContent=label;return a}));
