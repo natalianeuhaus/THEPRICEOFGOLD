@@ -1592,4 +1592,17 @@ document.querySelector("header nav").addEventListener("click",event=>{
  const link=event.target.closest('a[href^="#"]');
  if(link&&textPanelLayout.classList.contains("map-only"))setTextPanelHidden(false);
 });
+ // The top-right THE MAP control resets the current interactive map in place.
+ // Do not rely on a same-page navigation reload, which can restore a stale viewport.
+const mapHomeNav=document.querySelector('header nav a[href="index.html?chapter=1"]');
+if(mapHomeNav){
+ mapHomeNav.addEventListener("click",event=>{
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  if(textPanelLayout.classList.contains("map-only"))setTextPanelHidden(false);
+  map.closePopup();
+  go(0);
+  map.invalidateSize({animate:false,pan:false});
+ });
+}
 </script></body></html>
