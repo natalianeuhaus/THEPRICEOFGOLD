@@ -149,7 +149,31 @@ main.map-only>.map-wrap{width:100%;height:calc(100svh - 58px);min-height:0}
 @media(max-width:800px){main.map-only>.map-wrap{height:calc(100svh - 52px);min-height:0}main.map-only #map{min-height:0}}
 
 #reading-panel > .evidence-section[hidden],.reference-dialog [hidden]{display:none!important}.reference-dialog{box-sizing:border-box;width:min(640px,92vw);max-height:86vh;overflow:auto;background:#111;color:#ddd;border:1px solid #555;padding:24px;font:12px/1.8 monospace}.reference-dialog::backdrop{background:rgba(0,0,0,.75)}.reference-dialog .source,.reference-dialog .about-note{border:0;margin:12px 0 0;padding:0}.reference-close{display:block;margin:0 0 18px auto;background:transparent;border:1px solid #666;color:#eee;padding:7px 12px;font:11px monospace;cursor:pointer}
-</style></head><body id="top"><header><a href="index.html?chapter=1"><strong>THE PRICE OF GOLD</strong></a><nav aria-label="Project navigation"><a href="index.html?chapter=1" aria-current="page">THE MAP</a><a href="flyover/">FLYOVER</a><a href="investigation.html">THE INVESTIGATION</a><a href="sources.html">SOURCES</a><a href="#about">ABOUT</a></nav></header><main><article id="reading-panel"><div class="eyebrow">MADRE DE DIOS, PERU · 2019–2025 · HISTORICAL CONTEXT</div><p class="project-subtitle">Deforestation, Sex Trafficking, and Impunity in the Peruvian Amazon</p><div class="chapters" id="chapters"></div><div class="eyebrow" id="number"></div><h1 id="title"></h1><div id="body"></div><div class="controls"><button id="prev">← PREVIOUS</button><span class="eyebrow" id="progress"></span><button id="next">NEXT →</button></div><div class="evidence-section"><div class="evidence-heading"><span class="eyebrow">MAP RECORDS</span><span id="evidence-count"></span></div><div class="map-instruction">These are the source-linked locations on the map, grouped by chapter. Select a record to locate it and open its source. Earlier chapters remain available; other research sources appear below.</div><div class="evidence-grid" id="evidence-list"></div><div class="evidence-detail" id="evidence-detail" hidden></div></div><div class="source" id="sources-section"><div class="eyebrow">EVIDENCE & SOURCES</div><div id="sources"></div></div><section class="about-note" id="about"><div class="eyebrow">ABOUT THE INVESTIGATION</div>
+
+/* Portrait phones: the map occupies the viewport; reading and navigation overlay it. */
+#mobile-nav-toggle{display:none}
+@media(max-width:800px) and (orientation:portrait){
+ html,body{height:100%;overflow:hidden}
+ body{display:flex;flex-direction:column;height:100svh;height:100dvh}
+ header{position:relative;z-index:1000;flex:0 0 52px;height:52px;padding:0 12px}
+ header>a{white-space:nowrap;min-width:0}
+ header strong{font-size:11px;letter-spacing:.12em}
+ #mobile-nav-toggle{display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;border:0;background:transparent;color:#eee;cursor:pointer}
+ #mobile-nav-toggle .menu-icon{display:block;width:19px;height:14px;border-block:1px solid currentColor;position:relative}
+ #mobile-nav-toggle .menu-icon::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid currentColor;transform:translateY(-50%)}
+ #mobile-nav-toggle:focus-visible{outline:1px solid #eee;outline-offset:-3px}
+ header>nav{display:none;position:absolute;top:100%;right:0;left:0;flex-direction:column;gap:0;background:#070707;border-bottom:1px solid #555;padding:4px 12px;box-shadow:0 5px 18px #0009}
+ header>nav.is-open{display:flex}
+ header>nav>a{padding:12px 8px;border-bottom:1px solid #292929;white-space:nowrap;font-size:11px}
+ header>nav>a:last-child{border-bottom:0}
+ main,main.map-only{--reading-width:min(84%,420px,calc(100% - 40px));display:block;position:relative;isolation:isolate;flex:1 1 0;min-height:0;width:100%;overflow:hidden}
+ main>.map-wrap,main.map-only>.map-wrap{position:absolute;inset:0;width:100%;height:100%;min-height:0}
+ main>.map-wrap #map{height:100%;width:100%;min-height:0;isolation:isolate}
+ main>#reading-panel{position:absolute;inset:0 auto 0 0;width:var(--reading-width);height:100%;max-height:100%;overflow-y:auto;overscroll-behavior:contain;background:#070707;z-index:805;padding:25px 18px 30px;border-right:1px solid #353535}
+ main:not(.map-only) #text-panel-toggle{left:var(--reading-width)}
+ main.map-only #text-panel-toggle{left:0}
+}
+</style></head><body id="top"><header><a href="index.html?chapter=1"><strong>THE PRICE OF GOLD</strong></a><button type="button" id="mobile-nav-toggle" aria-label="Open navigation" aria-controls="project-nav" aria-expanded="false"><span class="menu-icon" aria-hidden="true"></span></button><nav id="project-nav" aria-label="Project navigation"><a href="index.html?chapter=1" aria-current="page">THE MAP</a><a href="flyover/">FLYOVER</a><a href="investigation.html">THE INVESTIGATION</a><a href="sources.html">SOURCES</a><a href="#about">ABOUT</a></nav></header><main><script>if(window.matchMedia("(max-width:800px) and (orientation:portrait)").matches)document.currentScript.parentElement.classList.add("map-only");</script><article id="reading-panel"><div class="eyebrow">MADRE DE DIOS, PERU · 2019–2025 · HISTORICAL CONTEXT</div><p class="project-subtitle">Deforestation, Sex Trafficking, and Impunity in the Peruvian Amazon</p><div class="chapters" id="chapters"></div><div class="eyebrow" id="number"></div><h1 id="title"></h1><div id="body"></div><div class="controls"><button id="prev">← PREVIOUS</button><span class="eyebrow" id="progress"></span><button id="next">NEXT →</button></div><div class="evidence-section"><div class="evidence-heading"><span class="eyebrow">MAP RECORDS</span><span id="evidence-count"></span></div><div class="map-instruction">These are the source-linked locations on the map, grouped by chapter. Select a record to locate it and open its source. Earlier chapters remain available; other research sources appear below.</div><div class="evidence-grid" id="evidence-list"></div><div class="evidence-detail" id="evidence-detail" hidden></div></div><div class="source" id="sources-section"><div class="eyebrow">EVIDENCE & SOURCES</div><div id="sources"></div></div><section class="about-note" id="about"><div class="eyebrow">ABOUT THE INVESTIGATION</div>
 <p><em>The Price of Gold</em> examines how corruption may sustain illegal gold mining and sex trafficking in Madre de Dios, Peru, between 2019 and 2025. Against the backdrop of rising international gold prices, the construction of the Southern Interoceanic Highway and the limitations of Peru’s mining formalization strategy (REINFO), the project investigates the relationship between environmental destruction, human exploitation and the institutions responsible for enforcement.</p>
 <p><strong>Research question</strong></p>
 <p>How does the commodification of state non-enforcement sustain illegal gold mining and sex trafficking in Madre de Dios, Peru?</p>
@@ -201,13 +225,16 @@ if(flyoverMode){
  history.replaceState(null,"",canonical.href);
 }
 const flyoverOpening={center:[-12.888,-69.991],zoom:14};
-if(flyoverMode){
+const portraitMobile=window.matchMedia("(max-width:800px) and (orientation:portrait)");
+if(flyoverMode||portraitMobile.matches){
  document.querySelector("main").classList.add("map-only");
- document.querySelector(".map-wrap").classList.add("flyover-mode");
  const toggle=document.getElementById("text-panel-toggle");
  toggle.setAttribute("aria-expanded","false");
  toggle.setAttribute("aria-label","Open text panel");
  toggle.title="Open text panel";
+}
+if(flyoverMode){
+ document.querySelector(".map-wrap").classList.add("flyover-mode");
  document.querySelector('header a[aria-current="page"]')?.removeAttribute("aria-current");
  document.querySelector('header a[href="flyover/"]')?.setAttribute("aria-current","page");
 }
@@ -1848,7 +1875,25 @@ fetch("./data/madre_de_dios_mining_scar_outlines.geojson",{cache:"no-cache"})
 const frontierTimelineScript=document.createElement("script");
 frontierTimelineScript.src="./assets/frontier-timeline.js?v=20261124i";
 document.body.append(frontierTimelineScript);
-function go(i,historyMode="push"){if(flyoverMode){window.location.href=new URL("index.html?chapter="+(Math.max(0,Math.min(visibleChapterIds.length-1,i))+1),document.baseURI).href;return}stopConnectionAnimation();current=visibleChapterIds[Math.max(0,Math.min(visibleChapterIds.length-1,i))];syncChapterURL(historyMode,historyMode==="push");activeEvidence=null;openEvidenceGroups.clear();openEvidenceGroups.add({0:"geography",1:"mining",2:"trafficking",3:"institutions",4:"connections",6:"connections"}[current]);if(current===7)connectionStage=0;rememberReadingPosition();setLegendOpen(false);render();document.querySelector("article").scrollTop=0;if(window.matchMedia("(max-width:800px)").matches)document.getElementById("chapters").scrollIntoView({block:"start",behavior:"smooth"});if(current===7)startConnectionAnimation()};document.getElementById("prev").onclick=()=>go(visibleChapterIds.indexOf(current)-1);document.getElementById("next").onclick=()=>go(visibleChapterIds.indexOf(current)+1);window.addEventListener("popstate",()=>{const index=chapterIndexFromURL();if(index!==null&&visibleChapterIds[index]!==current)go(index,"replace")});openEvidenceGroups.clear();openEvidenceGroups.add({0:"geography",1:"mining",2:"trafficking",3:"institutions",4:"connections",6:"connections"}[current]);render();
+function go(i,historyMode="push"){if(flyoverMode){window.location.href=new URL("index.html?chapter="+(Math.max(0,Math.min(visibleChapterIds.length-1,i))+1),document.baseURI).href;return}stopConnectionAnimation();current=visibleChapterIds[Math.max(0,Math.min(visibleChapterIds.length-1,i))];syncChapterURL(historyMode,historyMode==="push");activeEvidence=null;openEvidenceGroups.clear();openEvidenceGroups.add({0:"geography",1:"mining",2:"trafficking",3:"institutions",4:"connections",6:"connections"}[current]);if(current===7)connectionStage=0;rememberReadingPosition();setLegendOpen(false);render();document.querySelector("article").scrollTop=0;if(!portraitMobile.matches&&window.matchMedia("(max-width:800px)").matches)document.getElementById("chapters").scrollIntoView({block:"start",behavior:"smooth"});if(current===7)startConnectionAnimation()};document.getElementById("prev").onclick=()=>go(visibleChapterIds.indexOf(current)-1);document.getElementById("next").onclick=()=>go(visibleChapterIds.indexOf(current)+1);window.addEventListener("popstate",()=>{const index=chapterIndexFromURL();if(index!==null&&visibleChapterIds[index]!==current)go(index,"replace")});openEvidenceGroups.clear();openEvidenceGroups.add({0:"geography",1:"mining",2:"trafficking",3:"institutions",4:"connections",6:"connections"}[current]);render();
+
+// Compact portrait navigation overlays the map without changing its size.
+const mobileNavToggle=document.getElementById("mobile-nav-toggle");
+const projectNav=document.getElementById("project-nav");
+function setMobileMenu(open){
+ projectNav.classList.toggle("is-open",open);
+ mobileNavToggle.setAttribute("aria-expanded",String(open));
+ mobileNavToggle.setAttribute("aria-label",open?"Close navigation":"Open navigation");
+}
+mobileNavToggle.addEventListener("click",()=>setMobileMenu(!projectNav.classList.contains("is-open")));
+projectNav.addEventListener("click",event=>{if(event.target.closest("a"))setMobileMenu(false)});
+document.addEventListener("click",event=>{
+ if(!event.target.closest("header")&&projectNav.classList.contains("is-open"))setMobileMenu(false);
+});
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"&&projectNav.classList.contains("is-open")){setMobileMenu(false);mobileNavToggle.focus()}
+});
+portraitMobile.addEventListener("change",()=>setMobileMenu(false));
 
 // Map-edge toggle; keep the existing map and its active state.
 const textPanelToggle=document.getElementById("text-panel-toggle");
@@ -1859,6 +1904,8 @@ function setTextPanelHidden(hidden){
  textPanelToggle.setAttribute("aria-expanded",String(!hidden));
  textPanelToggle.setAttribute("aria-label",hidden?"Open text panel":"Close text panel");
  textPanelToggle.title=hidden?"Open text panel":"Close text panel";
+ // The portrait drawer does not change the map geometry or camera.
+ if(portraitMobile.matches)return;
  if(hidden&&window.matchMedia("(max-width:800px)").matches)window.scrollTo(0,0);
  map.invalidateSize({animate:false,pan:true,debounceMoveend:true});
  map.setView(center,zoom,{animate:false});
@@ -1866,7 +1913,7 @@ function setTextPanelHidden(hidden){
 textPanelToggle.addEventListener("click",()=>setTextPanelHidden(!textPanelLayout.classList.contains("map-only")));
 document.querySelector("header nav").addEventListener("click",event=>{
  const link=event.target.closest('a[href^="#"]');
- if(link&&textPanelLayout.classList.contains("map-only"))setTextPanelHidden(false);
+ if(link&&!portraitMobile.matches&&textPanelLayout.classList.contains("map-only"))setTextPanelHidden(false);
 });
  // The top-right THE MAP control resets the current interactive map in place.
  // Do not rely on a same-page navigation reload, which can restore a stale viewport.
@@ -1876,7 +1923,8 @@ for(const mapHomeNav of mapHomeLinks){
   if(flyoverMode)return;
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
-  if(textPanelLayout.classList.contains("map-only"))setTextPanelHidden(false);
+  if(portraitMobile.matches)setTextPanelHidden(true);
+  else if(textPanelLayout.classList.contains("map-only"))setTextPanelHidden(false);
   map.closePopup();
   go(0);
   map.invalidateSize({animate:false,pan:false});
