@@ -1392,7 +1392,7 @@ function scheduleConclusionZoom(){
    conclusionMapWrap.classList.add("chapter-six-clean");
    conclusionZoomFlying=true;
    // Center the close-up inside the existing model-detected disturbance near the La Pampa highway reference.
-   const zoom=17;
+   const zoom=15;
    const target=[-12.904,-69.991];
    map.flyTo(target,zoom,{duration:26,easeLinearity:.15});
   },1700);
@@ -1400,7 +1400,7 @@ function scheduleConclusionZoom(){
 }
 map.on("moveend",()=>{
  if(!conclusionZoomActive)return;
- if(conclusionZoomFlying){if(map.getZoom()>=16.9)conclusionZoomFlying=false;return}
+ if(conclusionZoomFlying){if(map.getZoom()>=14.9)conclusionZoomFlying=false;return}
  if(conclusionZoomTimer===null&&map.getZoom()<12)cancelConclusionZoom(false);
 });
 map.getContainer().addEventListener("pointerdown",()=>{
