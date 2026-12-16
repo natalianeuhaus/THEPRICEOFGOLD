@@ -91,7 +91,7 @@
 @keyframes overlap-ring-dashes{to{stroke-dashoffset:-96}}
 @media(prefers-reduced-motion:reduce){.leaflet-interactive.documented-overlap-ring{animation:none;stroke-opacity:.95;stroke-width:3px}}
 /* Chapter 6: fade evidence layers away as the satellite camera approaches La Pampa. */
-.map-wrap.chapter-six.chapter-six-zoom .leaflet-pane:not(.leaflet-map-pane):not(.leaflet-tile-pane):not(.leaflet-popup-pane){opacity:var(--chapter6-evidence-opacity,1)}
+.map-wrap.chapter-six.chapter-six-zoom .leaflet-pane:not(.leaflet-map-pane):not(.leaflet-tile-pane):not(.leaflet-popup-pane){opacity:var(--chapter6-evidence-opacity,1);transition:opacity 1.5s ease-in-out}
 .map-wrap.chapter-six.chapter-six-clean .leaflet-pane:not(.leaflet-map-pane):not(.leaflet-tile-pane):not(.leaflet-popup-pane){visibility:hidden;pointer-events:none}
  /* Chapter 6: hold the evidence symbols themselves completely still. */
 .map-wrap.chapter-six .leaflet-overlay-pane path,
@@ -1367,13 +1367,6 @@ function scheduleIntroFlyover(){
 }
 let conclusionZoomTimer=null,conclusionZoomFlying=false,conclusionZoomActive=false;
 const conclusionMapWrap=document.querySelector(".map-wrap");
-function updateConclusionFade(){
- if(current!==6||!conclusionZoomActive)return;
- const zoom=map.getZoom();
- const opacity=Math.max(0,Math.min(1,(15-zoom)/5.5));
- conclusionMapWrap.style.setProperty("--chapter6-evidence-opacity",String(opacity));
- conclusionMapWrap.classList.toggle("chapter-six-clean",opacity===0);
-}
 function cancelConclusionZoom(stop=true){
  if(conclusionZoomTimer!==null){clearTimeout(conclusionZoomTimer);conclusionZoomTimer=null}
  const flying=conclusionZoomFlying;
@@ -1388,19 +1381,27 @@ function scheduleConclusionZoom(){
  conclusionZoomTimer=setTimeout(()=>{
   conclusionZoomTimer=null;
   if(current!==6)return;
-  conclusionZoomActive=true;conclusionZoomFlying=true;
+  conclusionZoomActive=true;
   conclusionMapWrap.classList.add("chapter-six-zoom");
+  conclusionMapWrap.style.setProperty("--chapter6-evidence-opacity","0");
   map.closePopup();
-  // MAAP's existing approximate La Pampa mining-study reference.
-  map.flyTo([-12.99,-69.90],17,{duration:12,easeLinearity:.15});
- },2600);
+  // Let all evidence dissolve before beginning the camera movement.
+  conclusionZoomTimer=setTimeout(()=>{
+   conclusionZoomTimer=null;
+   if(current!==6||!conclusionZoomActive)return;
+   conclusionMapWrap.classList.add("chapter-six-clean");
+   conclusionZoomFlying=true;
+   // Move the final framing 500 map pixels west at the destination zoom.
+   const zoom=17;
+   const target=map.unproject(map.project([-12.99,-69.90],zoom).subtract(L.point(500,0)),zoom);
+   map.flyTo(target,zoom,{duration:12,easeLinearity:.15});
+  },1700);
+ },650);
 }
-map.on("zoom move",updateConclusionFade);
 map.on("moveend",()=>{
  if(!conclusionZoomActive)return;
- conclusionZoomFlying=false;
- updateConclusionFade();
- if(map.getZoom()<10)cancelConclusionZoom(false);
+ if(conclusionZoomFlying){if(map.getZoom()>=16.9)conclusionZoomFlying=false;return}
+ if(conclusionZoomTimer===null&&map.getZoom()<12)cancelConclusionZoom(false);
 });
 map.getContainer().addEventListener("pointerdown",()=>{
  if(conclusionZoomTimer!==null||conclusionZoomFlying)cancelConclusionZoom();
