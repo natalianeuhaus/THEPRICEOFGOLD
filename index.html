@@ -1391,10 +1391,10 @@ function scheduleConclusionZoom(){
    if(current!==6||!conclusionZoomActive)return;
    conclusionMapWrap.classList.add("chapter-six-clean");
    conclusionZoomFlying=true;
-   // Move the final framing 500 map pixels west at the destination zoom.
+   // Center the close-up inside the existing model-detected disturbance near the La Pampa highway reference.
    const zoom=17;
-   const target=map.unproject(map.project([-12.99,-69.90],zoom).subtract(L.point(500,0)),zoom);
-   map.flyTo(target,zoom,{duration:12,easeLinearity:.15});
+   const target=[-12.904,-69.991];
+   map.flyTo(target,zoom,{duration:26,easeLinearity:.15});
   },1700);
  },650);
 }
