@@ -91,6 +91,9 @@
 @keyframes overlap-ring-dashes{to{stroke-dashoffset:-96}}
 @media(prefers-reduced-motion:reduce){.leaflet-interactive.documented-overlap-ring{animation:none;stroke-opacity:.95;stroke-width:3px}}
 /* Chapter 6: fade evidence layers away as the satellite camera approaches La Pampa. */
+.chapter-six-shutter{position:absolute;inset:0;z-index:800;background:#090909;opacity:0;pointer-events:none;transition:opacity .6s ease-in-out}
+.chapter-six-shutter.covered{opacity:1}
+
 .map-wrap.chapter-six.chapter-six-zoom .leaflet-pane:not(.leaflet-map-pane):not(.leaflet-tile-pane):not(.leaflet-popup-pane){opacity:var(--chapter6-evidence-opacity,1);transition:opacity 1.5s ease-in-out}
 .map-wrap.chapter-six.chapter-six-clean .leaflet-pane:not(.leaflet-map-pane):not(.leaflet-tile-pane):not(.leaflet-popup-pane){visibility:hidden;pointer-events:none}
  /* Chapter 6: hold the evidence symbols themselves completely still. */
@@ -1365,45 +1368,67 @@ function scheduleIntroFlyover(){
   map.flyTo([-12.87,-70.02],9,{duration:3.6,easeLinearity:.18});
  },1300);
 }
-let conclusionZoomTimer=null,conclusionZoomFrame=null,conclusionZoomFlying=false,conclusionZoomActive=false,conclusionContinuousFlight=false;
+let conclusionZoomTimer=null,conclusionZoomFlying=false,conclusionZoomActive=false,conclusionPanIndex=0,conclusionPanMoving=false;
 const conclusionMapWrap=document.querySelector(".map-wrap");
+const conclusionShutter=document.createElement("div");
+conclusionShutter.className="chapter-six-shutter";
+conclusionShutter.setAttribute("aria-hidden","true");
+map.getContainer().append(conclusionShutter);
+const conclusionShots=[
+ {center:[-12.84,-70.01],zoom:10},
+ {center:[-12.875,-70.005],zoom:12},
+ {center:[-12.876,-69.994],zoom:13},
+ {center:[-12.888,-69.991],zoom:15}
+];
+const conclusionPanPath=[
+ [-12.878,-69.990],
+ [-12.870,-69.983],
+ [-12.875,-69.976],
+ [-12.890,-69.986]
+];
 function cancelConclusionZoom(stop=true){
  if(conclusionZoomTimer!==null){clearTimeout(conclusionZoomTimer);conclusionZoomTimer=null}
- if(conclusionZoomFrame!==null){cancelAnimationFrame(conclusionZoomFrame);conclusionZoomFrame=null}
- const flying=conclusionZoomFlying,continuous=conclusionContinuousFlight;
- conclusionZoomFlying=false;conclusionZoomActive=false;conclusionContinuousFlight=false;
+ const flying=conclusionPanMoving;
+ conclusionZoomFlying=false;conclusionZoomActive=false;conclusionPanMoving=false;conclusionPanIndex=0;
+ conclusionShutter.classList.remove("covered");
  conclusionMapWrap.classList.remove("chapter-six-zoom","chapter-six-clean");
  conclusionMapWrap.style.removeProperty("--chapter6-evidence-opacity");
- if(stop&&flying){if(continuous)map._moveEnd(true);else map.stop()}
+ if(stop&&flying)map.stop();
 }
-function flyConclusionSmoothly(){
- const duration=58000,endZoom=15,end=L.latLng(-12.890,-69.986);
- // Fall back to Leaflet's native flyTo if the installed version lacks continuous motion hooks.
- if(typeof map._move!=="function"||typeof map._moveStart!=="function"||typeof map._moveEnd!=="function"){
-  map.flyTo(end,endZoom,{duration:58});return;
+function conclusionLater(fn,ms){
+ conclusionZoomTimer=setTimeout(()=>{
+  conclusionZoomTimer=null;
+  if(current===6&&conclusionZoomActive)fn();
+ },ms);
+}
+function conclusionTilesLoading(){
+ let loading=false;
+ map.eachLayer(l=>{if(l instanceof L.TileLayer&&typeof l.isLoading==="function"&&l.isLoading())loading=true});
+ return loading;
+}
+function conclusionGlide(){
+ if(!conclusionZoomActive||!conclusionZoomFlying)return;
+ if(conclusionPanIndex>=conclusionPanPath.length){
+  conclusionPanMoving=false;conclusionZoomFlying=false;return;
  }
- const startZoom=map.getZoom();
- const p0=map.project(map.getCenter(),0),p1=map.project([-12.925,-70.055],0),p2=map.project([-12.864,-69.990],0),p3=map.project(end,0);
- conclusionContinuousFlight=true;
- map._moveStart(true,false);
- const began=performance.now();
- function animate(now){
-  if(current!==6||!conclusionZoomActive||!conclusionZoomFlying)return;
-  const t=Math.min(1,(now-began)/duration);
-  // One eased curve, continuous position and zoom: no stopping at integer zoom levels.
-  const u=t*t*(3-2*t),v=1-u;
-  const center=map.unproject(L.point(
-   v*v*v*p0.x+3*v*v*u*p1.x+3*v*u*u*p2.x+u*u*u*p3.x,
-   v*v*v*p0.y+3*v*v*u*p1.y+3*v*u*u*p2.y+u*u*u*p3.y
-  ),0);
-  const zoom=startZoom+(endZoom-startZoom)*u;
-  if(t<1){map._move(center,zoom,{flyTo:true});conclusionZoomFrame=requestAnimationFrame(animate)}
-  else{
-   conclusionZoomFrame=null;conclusionZoomFlying=false;conclusionContinuousFlight=false;
-   map._move(end,endZoom)._moveEnd(true);
+ conclusionPanMoving=true;
+ map.panTo(conclusionPanPath[conclusionPanIndex],{animate:true,duration:16,easeLinearity:.8});
+}
+function conclusionShot(index){
+ if(index>=conclusionShots.length){conclusionGlide();return}
+ // The shutter fade conceals each discrete change in zoom and any tile refresh.
+ conclusionShutter.classList.add("covered");
+ conclusionLater(()=>{
+  const shot=conclusionShots[index];
+  map.setView(shot.center,shot.zoom,{animate:false});
+  const started=performance.now();
+  function waitForTiles(){
+   if(conclusionTilesLoading()&&performance.now()-started<2800){conclusionLater(waitForTiles,120);return}
+   conclusionShutter.classList.remove("covered");
+   conclusionLater(()=>conclusionShot(index+1),3600);
   }
- }
- conclusionZoomFrame=requestAnimationFrame(animate);
+  conclusionLater(waitForTiles,300);
+ },650);
 }
 function scheduleConclusionZoom(){
  cancelConclusionZoom();
@@ -1415,19 +1440,22 @@ function scheduleConclusionZoom(){
   conclusionMapWrap.classList.add("chapter-six-zoom");
   conclusionMapWrap.style.setProperty("--chapter6-evidence-opacity","0");
   map.closePopup();
-  conclusionZoomTimer=setTimeout(()=>{
-   conclusionZoomTimer=null;
-   if(current!==6||!conclusionZoomActive)return;
+  conclusionLater(()=>{
    conclusionMapWrap.classList.add("chapter-six-clean");
    conclusionZoomFlying=true;
-   flyConclusionSmoothly();
+   conclusionLater(()=>conclusionShot(0),1800);
   },1700);
- },650);
+ },850);
 }
 map.on("moveend",()=>{
  if(!conclusionZoomActive)return;
- if(conclusionZoomFlying&&!conclusionContinuousFlight&&map.getZoom()>=14.9)conclusionZoomFlying=false;
- if(!conclusionZoomFlying&&conclusionZoomTimer===null&&map.getZoom()<12)cancelConclusionZoom(false);
+ if(conclusionPanMoving){
+  const target=conclusionPanPath[conclusionPanIndex];
+  if(map.distance(map.getCenter(),L.latLng(target))>60)return;
+  conclusionPanMoving=false;
+  conclusionPanIndex++;
+  conclusionLater(conclusionGlide,0);
+ }else if(!conclusionZoomFlying&&conclusionZoomTimer===null&&map.getZoom()<12)cancelConclusionZoom(false);
 });
 map.getContainer().addEventListener("pointerdown",()=>{
  if(conclusionZoomTimer!==null||conclusionZoomFlying)cancelConclusionZoom();
