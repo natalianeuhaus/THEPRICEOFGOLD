@@ -90,7 +90,10 @@
 @keyframes overlap-ring-pulse{0%,100%{stroke-opacity:.58;stroke-width:2.5px}50%{stroke-opacity:1;stroke-width:4px}}
 @keyframes overlap-ring-dashes{to{stroke-dashoffset:-96}}
 @media(prefers-reduced-motion:reduce){.leaflet-interactive.documented-overlap-ring{animation:none;stroke-opacity:.95;stroke-width:3px}}
-/* Chapter 6: hold the final evidence map completely still. */
+/* Chapter 6: fade evidence layers away as the satellite camera approaches La Pampa. */
+.map-wrap.chapter-six.chapter-six-zoom .leaflet-pane:not(.leaflet-map-pane):not(.leaflet-tile-pane):not(.leaflet-popup-pane){opacity:var(--chapter6-evidence-opacity,1)}
+.map-wrap.chapter-six.chapter-six-clean .leaflet-pane:not(.leaflet-map-pane):not(.leaflet-tile-pane):not(.leaflet-popup-pane){visibility:hidden;pointer-events:none}
+ /* Chapter 6: hold the evidence symbols themselves completely still. */
 .map-wrap.chapter-six .leaflet-overlay-pane path,
 .map-wrap.chapter-six .leaflet-marker-pane .leaflet-marker-icon,
 .map-wrap.chapter-six .leaflet-marker-pane .leaflet-marker-icon svg{animation:none!important}
@@ -1362,6 +1365,50 @@ function scheduleIntroFlyover(){
   map.flyTo([-12.87,-70.02],9,{duration:3.6,easeLinearity:.18});
  },1300);
 }
+let conclusionZoomTimer=null,conclusionZoomFlying=false,conclusionZoomActive=false;
+const conclusionMapWrap=document.querySelector(".map-wrap");
+function updateConclusionFade(){
+ if(current!==6||!conclusionZoomActive)return;
+ const zoom=map.getZoom();
+ const opacity=Math.max(0,Math.min(1,(15-zoom)/5.5));
+ conclusionMapWrap.style.setProperty("--chapter6-evidence-opacity",String(opacity));
+ conclusionMapWrap.classList.toggle("chapter-six-clean",opacity===0);
+}
+function cancelConclusionZoom(stop=true){
+ if(conclusionZoomTimer!==null){clearTimeout(conclusionZoomTimer);conclusionZoomTimer=null}
+ const flying=conclusionZoomFlying;
+ conclusionZoomFlying=false;conclusionZoomActive=false;
+ conclusionMapWrap.classList.remove("chapter-six-zoom","chapter-six-clean");
+ conclusionMapWrap.style.removeProperty("--chapter6-evidence-opacity");
+ if(stop&&flying)map.stop();
+}
+function scheduleConclusionZoom(){
+ cancelConclusionZoom();
+ if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ conclusionZoomTimer=setTimeout(()=>{
+  conclusionZoomTimer=null;
+  if(current!==6)return;
+  conclusionZoomActive=true;conclusionZoomFlying=true;
+  conclusionMapWrap.classList.add("chapter-six-zoom");
+  map.closePopup();
+  // MAAP's existing approximate La Pampa mining-study reference.
+  map.flyTo([-12.99,-69.90],17,{duration:12,easeLinearity:.15});
+ },2600);
+}
+map.on("zoom move",updateConclusionFade);
+map.on("moveend",()=>{
+ if(!conclusionZoomActive)return;
+ conclusionZoomFlying=false;
+ updateConclusionFade();
+ if(map.getZoom()<10)cancelConclusionZoom(false);
+});
+map.getContainer().addEventListener("pointerdown",()=>{
+ if(conclusionZoomTimer!==null||conclusionZoomFlying)cancelConclusionZoom();
+},true);
+map.getContainer().addEventListener("keydown",()=>{
+ if(conclusionZoomTimer!==null||conclusionZoomFlying)cancelConclusionZoom();
+},true);
+document.getElementById("legend-collapse").addEventListener("click",()=>{if(current===6)cancelConclusionZoom()});
 let miningStudiesOpen=false;
 function makePoliticalContextTimeline(){
  const section=document.createElement("section");section.className="political-context";section.setAttribute("aria-label","Presidential timeline and political instability");
@@ -1465,7 +1512,7 @@ function chapter5Paragraph(text){
 }
 function render(resetView=true){
  if(window.frontierTimeline)window.frontierTimeline.sync(current,resetView);
- if(resetView)cancelIntroFlyover();
+ if(resetView){cancelIntroFlyover();cancelConclusionZoom();}
  // Keep Chapter 3's recruitment regions hidden until the reader selects that step.
  if(resetView&&current===2){traffickingStep=0;chapter3RecruitmentVisible=false;chapter3HistoricalHidden=false;filters.historical=true;rememberReadingPosition()}
  const mapWrap=document.querySelector(".map-wrap");
@@ -1566,6 +1613,7 @@ function render(resetView=true){
  if(shownLayer("convergence"))convergence.filter(n=>n.first<=current).forEach(n=>{if(current===4)L.circleMarker(n.coord,{radius:47,color:"#f2f2f2",weight:2,opacity:.92,dashArray:"5,12",fill:false,fillOpacity:0,interactive:false,className:"documented-overlap-outer-extra"}).addTo(layer);const ring=L.circleMarker(n.coord,{radius:21,color:"#eeeeee",weight:2.5,opacity:.98,dashArray:"3,5",fill:false,fillOpacity:0,className:"documented-overlap-ring"}).bindPopup(convergencePopup(n),{maxWidth:350,maxHeight:330,autoPanPaddingTopLeft:[20,80]});registerEvidence(n.id,ring).addTo(layer)});
  caseFiles.forEach(r=>{const first=r.layer==="mining"?1:r.layer==="trafficking"?2:3;if(first>current)return;const kind=r.layer==="corruption"?"institutions":r.layer;if(!shownLayer(kind))return;caseDot(r)});drawTraffickingStageOverlay();drawCourtMap();drawInstitutionJurisdictionLinks();drawConnectionOverlay();
  if(resetView&&current===0)scheduleIntroFlyover();
+ if(resetView&&current===6)scheduleConclusionZoom();
  if(resetView&&current===2)setTimeout(()=>{
   if(current===2&&traffickingStep===0)flashTraffickingMapMarkers(3);
  },450);
