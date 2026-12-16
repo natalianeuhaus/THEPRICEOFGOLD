@@ -91,8 +91,9 @@
 @keyframes overlap-ring-dashes{to{stroke-dashoffset:-96}}
 @media(prefers-reduced-motion:reduce){.leaflet-interactive.documented-overlap-ring{animation:none;stroke-opacity:.95;stroke-width:3px}}
 /* Chapter 6: fade evidence layers away as the satellite camera approaches La Pampa. */
-.chapter-six-shutter{position:absolute;inset:0;z-index:800;background:#090909;opacity:0;pointer-events:none;transition:opacity .6s ease-in-out}
-.chapter-six-shutter.covered{opacity:1}
+.chapter-six-shutter{position:absolute;inset:0;z-index:800;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1.65s ease-in-out}
+.chapter-six-shutter.covered{opacity:1;transition:none}
+.chapter-six-shutter img{position:absolute;display:block;max-width:none!important;max-height:none!important;pointer-events:none;user-select:none}
 
 .map-wrap.chapter-six.chapter-six-zoom .leaflet-pane:not(.leaflet-map-pane):not(.leaflet-tile-pane):not(.leaflet-popup-pane){opacity:var(--chapter6-evidence-opacity,1);transition:opacity 1.5s ease-in-out}
 .map-wrap.chapter-six.chapter-six-clean .leaflet-pane:not(.leaflet-map-pane):not(.leaflet-tile-pane):not(.leaflet-popup-pane){visibility:hidden;pointer-events:none}
@@ -1391,6 +1392,7 @@ function cancelConclusionZoom(stop=true){
  const flying=conclusionPanMoving;
  conclusionZoomFlying=false;conclusionZoomActive=false;conclusionPanMoving=false;conclusionPanIndex=0;
  conclusionShutter.classList.remove("covered");
+ conclusionShutter.replaceChildren();
  conclusionMapWrap.classList.remove("chapter-six-zoom","chapter-six-clean");
  conclusionMapWrap.style.removeProperty("--chapter6-evidence-opacity");
  if(stop&&flying)map.stop();
@@ -1414,21 +1416,38 @@ function conclusionGlide(){
  conclusionPanMoving=true;
  map.panTo(conclusionPanPath[conclusionPanIndex],{animate:true,duration:16,easeLinearity:.8});
 }
+function captureConclusionStill(){
+ const root=map.getContainer(),bounds=root.getBoundingClientRect();
+ const tiles=[...root.querySelectorAll(".leaflet-tile-pane img.leaflet-tile-loaded")]
+  .filter(tile=>tile.complete&&tile.naturalWidth&&getComputedStyle(tile).visibility!=="hidden")
+  .sort((a,b)=>(Number(a.parentElement.style.zIndex)||0)-(Number(b.parentElement.style.zIndex)||0));
+ const snapshot=document.createDocumentFragment();
+ for(const tile of tiles){
+  const rect=tile.getBoundingClientRect();
+  if(rect.right<=bounds.left||rect.left>=bounds.right||rect.bottom<=bounds.top||rect.top>=bounds.bottom)continue;
+  const still=document.createElement("img");still.src=tile.currentSrc||tile.src;still.alt="";
+  Object.assign(still.style,{left:(rect.left-bounds.left)+"px",top:(rect.top-bounds.top)+"px",width:rect.width+"px",height:rect.height+"px",opacity:getComputedStyle(tile).opacity});
+  snapshot.append(still);
+ }
+ conclusionShutter.replaceChildren(snapshot);
+ conclusionShutter.classList.add("covered");
+}
 function conclusionShot(index){
  if(index>=conclusionShots.length){conclusionGlide();return}
- // The shutter fade conceals each discrete change in zoom and any tile refresh.
- conclusionShutter.classList.add("covered");
+ // Preserve the outgoing aerial photograph while the next map view loads underneath.
+ captureConclusionStill();
  conclusionLater(()=>{
   const shot=conclusionShots[index];
   map.setView(shot.center,shot.zoom,{animate:false});
   const started=performance.now();
   function waitForTiles(){
    if(conclusionTilesLoading()&&performance.now()-started<2800){conclusionLater(waitForTiles,120);return}
+   // Dissolve the intact outgoing photograph directly into the incoming satellite view.
    conclusionShutter.classList.remove("covered");
-   conclusionLater(()=>conclusionShot(index+1),3600);
+   conclusionLater(()=>{conclusionShutter.replaceChildren();conclusionLater(()=>conclusionShot(index+1),2500)},1750);
   }
   conclusionLater(waitForTiles,300);
- },650);
+ },180);
 }
 function scheduleConclusionZoom(){
  cancelConclusionZoom();
