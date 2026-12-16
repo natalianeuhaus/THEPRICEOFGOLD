@@ -1394,7 +1394,9 @@ const conclusionFollowingScenes=[
  {center:[-12.986,-69.944],zoom:14,transferZoom:13,transferDuration:17,pan:[[-12.992,-69.950],[-12.998,-69.956]]},
  {center:[-13.056,-70.420],zoom:14,transferZoom:11,transferDuration:25,pan:[[-13.050,-70.426]]},
  {center:[-13.0429,-70.5596],zoom:14,transferZoom:12,transferDuration:18,pan:[[-13.0309,-70.5656]]},
- {center:[-12.7972,-70.5263],zoom:14,transferZoom:11,transferDuration:23,pan:[[-12.7852,-70.5263],[-12.7792,-70.5263]]}
+ {center:[-12.7972,-70.5263],zoom:14,transferZoom:11,transferDuration:23,pan:[[-12.7852,-70.5263],[-12.7792,-70.5263]]},
+ // Complete the circuit by returning to La Pampa, without replaying the opening evidence map.
+ {center:[-12.888,-69.991],zoom:14,transferZoom:11,transferDuration:27,pan:conclusionPanPath}
 ];
 let conclusionActivePanPath=conclusionPanPath;
 function cancelConclusionZoom(stop=true,keepView=false){
@@ -1412,6 +1414,7 @@ function cancelConclusionZoom(stop=true,keepView=false){
  if(stop&&flying)map.stop();
 }
 function conclusionLater(fn,ms){
+ if(conclusionZoomTimer!==null)clearTimeout(conclusionZoomTimer);
  conclusionZoomTimer=setTimeout(()=>{
   conclusionZoomTimer=null;
   if(current===6&&conclusionZoomActive)fn();
@@ -1449,8 +1452,8 @@ function captureConclusionStill(){
 }
 function conclusionNextScene(){
  if(!conclusionZoomActive||!conclusionZoomFlying)return;
- const scene=conclusionFollowingScenes[conclusionSceneIndex++];
- if(!scene){conclusionZoomFlying=false;return}
+ const scene=conclusionFollowingScenes[conclusionSceneIndex];
+ conclusionSceneIndex=(conclusionSceneIndex+1)%conclusionFollowingScenes.length;
  // Pull back using a photographic dissolve, travel over the intervening terrain at a fixed scale,
  // then dissolve into the next close view. No continuously animated change in zoom.
  conclusionTransition({center:map.getCenter(),zoom:scene.transferZoom},()=>{
@@ -1498,7 +1501,13 @@ map.on("moveend",()=>{
  if(!conclusionZoomActive)return;
  if(conclusionTransferScene){
   const scene=conclusionTransferScene;
-  if(map.distance(map.getCenter(),L.latLng(scene.center))>150)return;
+  if(map.distance(map.getCenter(),L.latLng(scene.center))>150){
+   // A map interaction or layout resize may interrupt a pan. Resume the same leg.
+   conclusionLater(()=>{
+    if(conclusionTransferScene===scene&&conclusionZoomFlying)map.panTo(scene.center,{animate:true,duration:scene.transferDuration,easeLinearity:.8});
+   },250);
+   return;
+  }
   conclusionTransferScene=null;
   conclusionLater(()=>conclusionTransition(scene,()=>{
    conclusionActivePanPath=scene.pan;conclusionPanIndex=0;conclusionGlide();
@@ -1507,23 +1516,16 @@ map.on("moveend",()=>{
  }
  if(conclusionPanMoving){
   const target=conclusionActivePanPath[conclusionPanIndex];
-  if(map.distance(map.getCenter(),L.latLng(target))>60)return;
+  if(map.distance(map.getCenter(),L.latLng(target))>60){
+   conclusionLater(()=>{if(conclusionPanMoving&&conclusionZoomFlying)conclusionGlide()},250);
+   return;
+  }
   conclusionPanMoving=false;
   conclusionPanIndex++;
   conclusionLater(conclusionGlide,0);
  }else if(!conclusionZoomFlying&&conclusionZoomTimer===null&&map.getZoom()<12)cancelConclusionZoom(false);
 });
-// Any interaction outside project/chapter navigation stops the automatic Chapter 6 sequence.
-function stopConclusionOnInteraction(event){
- if(current!==6||!(conclusionZoomTimer!==null||conclusionZoomFlying||conclusionZoomActive))return;
- const target=event.target;
- if(target instanceof Element&&target.closest("header nav,header > a,#chapters,.controls"))return;
- cancelConclusionZoom(true,true);
-}
-document.addEventListener("pointerdown",stopConclusionOnInteraction,true);
-document.addEventListener("click",stopConclusionOnInteraction,true);
-map.getContainer().addEventListener("keydown",stopConclusionOnInteraction,true);
-document.getElementById("legend-collapse").addEventListener("click",()=>{if(current===6)cancelConclusionZoom()});
+// The Chapter 6 aerial circuit runs continuously until another chapter is selected.
 let miningStudiesOpen=false;
 function makePoliticalContextTimeline(){
  const section=document.createElement("section");section.className="political-context";section.setAttribute("aria-label","Presidential timeline and political instability");
